@@ -1,20 +1,15 @@
-import { styles } from "../styles/styles";
+import "./Header.css";
 
-export default function EntryCard({ entry }) {
+export default function Header({ username }) {
   return (
-    <div style={styles.entryCard}>
-      <p style={{ fontSize: "16px", lineHeight: "1.7", marginBottom: "15px", color: "#2d3748" }}>
-        {entry.text}
-      </p>
-      <div style={{ display: "flex", gap: "15px", fontSize: "14px", color: "#718096" }}>
-        <span>
-          <strong>Емоція:</strong> {entry.emotion || "Невідомо"}
-        </span>
-        <span>•</span>
-        <span>
-          <strong>Впевненість:</strong> {(entry.confidence || entry.probability || 0).toFixed(3)}
-        </span>
-      </div>
+    <div className="header">
+      <h2>🧠 Емоційний Щоденник</h2>
+      <nav>
+        <a href="/">Новий запис</a>
+        <a href="/entries">Записи</a>
+        <a href="/stats">Статистика</a>
+      </nav>
+      {username && <span className="user">👤 {username}</span>}
     </div>
   );
 }

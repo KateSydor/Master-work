@@ -1,103 +1,62 @@
-import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  TextField,
-  Button,
-  Typography,
-  Box
-} from "@mui/material";
+const emotionEmoji = {
+  "радість": "😊",
+  "смуток": "😢",
+  "злість": "😡",
+  "страх": "😰",
+  "любов": "❤️",
+  "здивування": "😲",
+  "відраза": "🤢",
+  "нейтральний стан": "😐",
+};
 
-export default function EntryCard() {
-  const today = new Date().toISOString().split("T")[0];
-
-  const [text, setText] = useState("");
-  const [date, setDate] = useState(today);
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  const saveEntry = async () => {
-    if (!text.trim()) return;
-
-    setLoading(true);
-
-    const res = await fetch("http://127.0.0.1:8000/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-
-    const analysis = await res.json();
-    setResult(analysis);
-
-    await fetch("http://127.0.0.1:8000/diary", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        text,
-        date,
-        emotion: analysis["визначена_емоція"],
-        confidence: analysis["ймовірність"],
-      }),
-    });
-
-    setText("");
-    setLoading(false);
-  };
-
+export default function EntryCard({ entry, onDelete }) {
   return (
-    <Card
-      sx={{
-        borderRadius: 3,
-        boxShadow: "0 10px 30px rgba(0,0,0,0.08)",
+    <div
+      style={{
+        background: "rgba(255, 255, 255, 0.9)",
+        borderRadius: "16px",
+        padding: "20px",
+        marginBottom: "15px",
+        boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+        border: "1px solid rgba(255, 255, 255, 0.5)",
+        transition: "all 0.3s ease",
+        position: "relative",
       }}
     >
-      <CardContent>
-        <Typography variant="h6" gutterBottom>
-          ✍️ Новий запис
-        </Typography>
-
-        <TextField
-          label="Опишіть ваш день"
-          multiline
-          rows={5}
-          fullWidth
-          margin="normal"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-
-        <TextField
-          type="date"
-          fullWidth
-          margin="normal"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-
-        <Box mt={2}>
-          <Button
-            variant="contained"
-            fullWidth
-            size="large"
-            onClick={saveEntry}
-            disabled={loading}
-          >
-            {loading ? "Зберігаю..." : "Зберегти запис"}
-          </Button>
-        </Box>
-
-        {result && (
-          <Box mt={3}>
-            <Typography>
-              <b>Емоція:</b> {result["визначена_емоція"]}
-            </Typography>
-            <Typography>
-              <b>Ймовірність:</b> {result["ймовірність"]}
-            </Typography>
-          </Box>
-        )}
-      </CardContent>
-    </Card>
+      {onDelete && (
+        <button
+          onClick={() => onDelete(entry.id)}
+          style={{
+            position: "absolute",
+            top: "12px",
+            right: "12px",
+            background: "rgba(239, 68, 68, 0.1)",
+            border: "1px solid rgba(239, 68, 68, 0.3)",
+            borderRadius: "8px",
+            padding: "6px 12px",
+            cursor: "pointer",
+            fontSize: "13px",
+            color: "#dc2626",
+            fontWeight: "600",
+          }}
+        >
+          🗑️ Видалити
+        </button>
+      )}
+      <p style={{ fontSize: "16px", lineHeight: "1.7", marginBottom: "15px", color: "#2d3748", paddingRight: onDelete ? "100px" : 0 }}>
+        {entry.text}
+      </p>
+      <div style={{ display: "flex", gap: "15px", fontSize: "14px", color: "#718096", flexWrap: "wrap" }}>
+        <span>
+          {emotionEmoji[entry.emotion] || "🔍"}{" "}
+          <strong>Емоція:</strong> {entry.emotion || "Невідомо"}
+        </span>
+        <span>•</span>
+        <span>
+          <strong>Впевненість:</strong>{" "}
+          {((entry.confidence || 0) * 100).toFixed(1)}%
+        </span>
+      </div>
+    </div>
   );
 }

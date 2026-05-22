@@ -4,26 +4,19 @@ from sqlalchemy.orm import Session
 
 from backend.app.db.models import User
 from backend.app.schemas.auth import UserCreate, UserLogin, UserOut, Token
-from backend.app.db.database import SessionLocal
+from backend.app.db.database import get_db
+from backend.app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES
 from backend.app.core.security import (
     verify_password,
     get_password_hash,
     create_access_token,
     decode_access_token,
-    ACCESS_TOKEN_EXPIRE_MINUTES
 )
 from datetime import timedelta
 
 router = APIRouter(prefix="", tags=["Auth"])
 security = HTTPBearer()
 
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 # 📝 Реєстрація

@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 
-// Styled components
+const API_URL = "http://127.0.0.1:8000";
+
+// ========================
+// Styles
+// ========================
 const styles = {
   container: {
     minHeight: "100vh",
@@ -25,16 +29,11 @@ const styles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: "10px",
   },
-  logo: {
-    fontSize: "24px",
-    fontWeight: "700",
-  },
-  nav: {
-    display: "flex",
-    gap: "20px",
-    alignItems: "center",
-  },
+  logo: { fontSize: "24px", fontWeight: "700" },
+  nav: { display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" },
   navButton: {
     background: "rgba(255,255,255,0.15)",
     border: "1px solid rgba(255, 255, 255, 0.3)",
@@ -46,6 +45,7 @@ const styles = {
     transition: "all 0.3s ease",
     backdropFilter: "blur(10px)",
     WebkitBackdropFilter: "blur(10px)",
+    fontSize: "14px",
   },
   content: {
     maxWidth: "1200px",
@@ -54,7 +54,7 @@ const styles = {
   },
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
     gap: "30px",
     marginTop: "30px",
   },
@@ -154,20 +154,19 @@ const styles = {
     borderRadius: "16px",
     background: "linear-gradient(135deg, rgba(240, 147, 251, 0.9) 0%, rgba(245, 87, 108, 0.9) 100%)",
     backdropFilter: "blur(10px)",
-    WebkitBackdropFilter: "blur(10px)",
     color: "white",
     border: "1px solid rgba(255, 255, 255, 0.3)",
   },
   entryCard: {
     background: "rgba(255, 255, 255, 0.9)",
     backdropFilter: "blur(10px)",
-    WebkitBackdropFilter: "blur(10px)",
     borderRadius: "16px",
     padding: "20px",
     marginBottom: "15px",
     boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
     border: "1px solid rgba(255, 255, 255, 0.5)",
     transition: "all 0.3s ease",
+    position: "relative",
   },
   dateHeader: {
     fontSize: "20px",
@@ -182,7 +181,6 @@ const styles = {
     padding: "8px 16px",
     background: "rgba(255,255,255,0.25)",
     backdropFilter: "blur(10px)",
-    WebkitBackdropFilter: "blur(10px)",
     borderRadius: "20px",
     marginRight: "10px",
     marginTop: "10px",
@@ -208,9 +206,82 @@ const styles = {
     fontSize: "14px",
     border: "1px solid rgba(34, 197, 94, 0.3)",
   },
+  deleteButton: {
+    position: "absolute",
+    top: "12px",
+    right: "12px",
+    background: "rgba(239, 68, 68, 0.1)",
+    border: "1px solid rgba(239, 68, 68, 0.3)",
+    borderRadius: "8px",
+    padding: "6px 12px",
+    cursor: "pointer",
+    fontSize: "13px",
+    color: "#dc2626",
+    fontWeight: "600",
+    transition: "all 0.2s ease",
+  },
+  statCard: {
+    background: "rgba(255, 255, 255, 0.95)",
+    backdropFilter: "blur(20px)",
+    borderRadius: "20px",
+    padding: "24px",
+    boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+    border: "1px solid rgba(255, 255, 255, 0.18)",
+    textAlign: "center",
+  },
+  statNumber: {
+    fontSize: "42px",
+    fontWeight: "800",
+    background: "linear-gradient(135deg, #667eea, #764ba2)",
+    WebkitBackgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+    marginBottom: "5px",
+  },
+  statLabel: {
+    fontSize: "14px",
+    color: "#718096",
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: "1px",
+  },
+  emotionBar: {
+    display: "flex",
+    alignItems: "center",
+    marginBottom: "12px",
+    gap: "12px",
+  },
+  emotionBarFill: {
+    height: "28px",
+    borderRadius: "14px",
+    background: "linear-gradient(135deg, #667eea, #764ba2)",
+    transition: "width 0.6s ease",
+    minWidth: "30px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingRight: "10px",
+    color: "white",
+    fontSize: "12px",
+    fontWeight: "700",
+  },
 };
 
-// Auth Page (Login/Register)
+// Emoji mapping for emotions
+const emotionEmoji = {
+  "радість": "😊",
+  "смуток": "😢",
+  "злість": "😡",
+  "страх": "😰",
+  "любов": "❤️",
+  "здивування": "😲",
+  "відраза": "🤢",
+  "нейтральний стан": "😐",
+};
+
+
+// ========================
+// Auth Page
+// ========================
 function AuthPage({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
@@ -234,11 +305,16 @@ function AuthPage({ onLogin }) {
       return;
     }
 
+    if (password.length < 4) {
+      setError("Пароль повинен містити мінімум 4 символи");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const endpoint = isLogin ? "/login" : "/register";
-      const res = await fetch(`http://127.0.0.1:8000${endpoint}`, {
+      const res = await fetch(`${API_URL}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -249,10 +325,9 @@ function AuthPage({ onLogin }) {
       if (res.ok) {
         if (isLogin) {
           setSuccess("Успішний вхід!");
-          // Зберігаємо токен та ім'я користувача
           localStorage.setItem("token", data.access_token);
           localStorage.setItem("username", data.username);
-          setTimeout(() => onLogin(data.username, data.access_token), 1000);
+          setTimeout(() => onLogin(data.username, data.access_token), 800);
         } else {
           setSuccess("Реєстрація успішна! Тепер увійдіть.");
           setTimeout(() => {
@@ -271,6 +346,17 @@ function AuthPage({ onLogin }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const inputFocusHandlers = {
+    onFocus: (e) => {
+      e.target.style.borderColor = "#667eea";
+      e.target.style.boxShadow = "0 0 0 3px rgba(102, 126, 234, 0.1)";
+    },
+    onBlur: (e) => {
+      e.target.style.borderColor = "rgba(102, 126, 234, 0.2)";
+      e.target.style.boxShadow = "none";
+    },
   };
 
   return (
@@ -292,32 +378,18 @@ function AuthPage({ onLogin }) {
           placeholder="Ім'я користувача"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          onFocus={(e) => {
-            e.target.style.borderColor = "#667eea";
-            e.target.style.boxShadow = "0 0 0 3px rgba(102, 126, 234, 0.1)";
-          }}
-          onBlur={(e) => {
-            e.target.style.borderColor = "rgba(102, 126, 234, 0.2)";
-            e.target.style.boxShadow = "none";
-          }}
+          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+          {...inputFocusHandlers}
         />
-
         <input
           type="password"
           style={styles.input}
           placeholder="Пароль"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          onFocus={(e) => {
-            e.target.style.borderColor = "#667eea";
-            e.target.style.boxShadow = "0 0 0 3px rgba(102, 126, 234, 0.1)";
-          }}
-          onBlur={(e) => {
-            e.target.style.borderColor = "rgba(102, 126, 234, 0.2)";
-            e.target.style.boxShadow = "none";
-          }}
+          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+          {...inputFocusHandlers}
         />
-
         {!isLogin && (
           <input
             type="password"
@@ -325,14 +397,8 @@ function AuthPage({ onLogin }) {
             placeholder="Підтвердіть пароль"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            onFocus={(e) => {
-              e.target.style.borderColor = "#667eea";
-              e.target.style.boxShadow = "0 0 0 3px rgba(102, 126, 234, 0.1)";
-            }}
-            onBlur={(e) => {
-              e.target.style.borderColor = "rgba(102, 126, 234, 0.2)";
-              e.target.style.boxShadow = "none";
-            }}
+            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+            {...inputFocusHandlers}
           />
         )}
 
@@ -340,33 +406,17 @@ function AuthPage({ onLogin }) {
           style={styles.button}
           onClick={handleSubmit}
           disabled={loading}
-          onMouseEnter={(e) => {
-            if (!loading) {
-              e.target.style.transform = "translateY(-2px)";
-              e.target.style.boxShadow = "0 10px 30px rgba(102, 126, 234, 0.7)";
-            }
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.transform = "translateY(0)";
-            e.target.style.boxShadow = "0 8px 20px rgba(102, 126, 234, 0.5)";
-          }}
+          onMouseEnter={(e) => { if (!loading) e.target.style.transform = "translateY(-2px)"; }}
+          onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; }}
         >
           {loading ? "⏳ Завантаження..." : isLogin ? "Увійти" : "Зареєструватися"}
         </button>
 
         <button
           style={styles.secondaryButton}
-          onClick={() => {
-            setIsLogin(!isLogin);
-            setError("");
-            setSuccess("");
-          }}
-          onMouseEnter={(e) => {
-            e.target.style.background = "rgba(102, 126, 234, 0.1)";
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.background = "transparent";
-          }}
+          onClick={() => { setIsLogin(!isLogin); setError(""); setSuccess(""); }}
+          onMouseEnter={(e) => { e.target.style.background = "rgba(102, 126, 234, 0.1)"; }}
+          onMouseLeave={(e) => { e.target.style.background = "transparent"; }}
         >
           {isLogin ? "Створити новий акаунт" : "Вже є акаунт? Увійти"}
         </button>
@@ -378,68 +428,62 @@ function AuthPage({ onLogin }) {
   );
 }
 
-// Header Component
+
+// ========================
+// Header
+// ========================
 function Header({ currentPage, setCurrentPage, username, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const handleLogoutClick = async () => {
-    setLoggingOut(true);
-    await onLogout();
-  };
+  const pages = [
+    { key: "new", label: "✏️ Новий запис" },
+    { key: "entries", label: "📖 Мої записи" },
+    { key: "stats", label: "📊 Статистика" },
+  ];
 
   return (
     <div style={styles.header}>
       <div style={styles.headerContent}>
         <div style={styles.logo}>🧠 Емоційний Щоденник</div>
         <div style={styles.nav}>
-          <button
-            style={{
-              ...styles.navButton,
-              background: currentPage === "new" ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.15)",
-            }}
-            onClick={() => setCurrentPage("new")}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = currentPage === "new" ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.15)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            Новий запис
-          </button>
-          <button
-            style={{
-              ...styles.navButton,
-              background: currentPage === "entries" ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.15)",
-            }}
-            onClick={() => setCurrentPage("entries")}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = currentPage === "entries" ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.15)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            Мої записи
-          </button>
+          {pages.map((page) => (
+            <button
+              key={page.key}
+              style={{
+                ...styles.navButton,
+                background: currentPage === page.key
+                  ? "rgba(255,255,255,0.3)"
+                  : "rgba(255,255,255,0.15)",
+              }}
+              onClick={() => setCurrentPage(page.key)}
+              onMouseEnter={(e) => {
+                e.target.style.background = "rgba(255,255,255,0.3)";
+                e.target.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background =
+                  currentPage === page.key
+                    ? "rgba(255,255,255,0.3)"
+                    : "rgba(255,255,255,0.15)";
+                e.target.style.transform = "translateY(0)";
+              }}
+            >
+              {page.label}
+            </button>
+          ))}
           <span style={{ marginLeft: "10px", fontWeight: "600" }}>👤 {username}</span>
           <button
             style={styles.navButton}
-            onClick={handleLogoutClick}
+            onClick={async () => {
+              setLoggingOut(true);
+              await onLogout();
+            }}
             disabled={loggingOut}
             onMouseEnter={(e) => {
-              if (!loggingOut) {
-                e.target.style.background = "rgba(239, 68, 68, 0.3)";
-                e.target.style.transform = "translateY(-2px)";
-              }
+              if (!loggingOut) e.target.style.background = "rgba(239, 68, 68, 0.3)";
             }}
             onMouseLeave={(e) => {
               e.target.style.background = "rgba(255,255,255,0.15)";
-              e.target.style.transform = "translateY(0)";
             }}
           >
             {loggingOut ? "⏳ Вихід..." : "🚪 Вийти"}
@@ -450,32 +494,40 @@ function Header({ currentPage, setCurrentPage, username, onLogout }) {
   );
 }
 
+
+// ========================
 // New Entry Form
+// ========================
 function NewEntryForm({ token }) {
   const today = new Date().toISOString().split("T")[0];
   const [text, setText] = useState("");
   const [date, setDate] = useState(today);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const saveEntry = async () => {
     if (!text.trim()) return;
     setLoading(true);
+    setError("");
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/analyze", {
+      const analyzeRes = await fetch(`${API_URL}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
-      const analysis = await res.json();
+
+      if (!analyzeRes.ok) throw new Error("Помилка аналізу тексту");
+
+      const analysis = await analyzeRes.json();
       setResult(analysis);
 
-      await fetch("http://127.0.0.1:8000/diary", {
+      const saveRes = await fetch(`${API_URL}/diary`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           text,
@@ -485,10 +537,13 @@ function NewEntryForm({ token }) {
         }),
       });
 
+      if (!saveRes.ok) throw new Error("Помилка збереження запису");
+
       setText("");
-      setTimeout(() => setResult(null), 5000);
-    } catch (error) {
-      console.error("Помилка:", error);
+      setTimeout(() => setResult(null), 6000);
+    } catch (err) {
+      setError(err.message || "Щось пішло не так");
+      console.error("Помилка:", err);
     } finally {
       setLoading(false);
     }
@@ -537,30 +592,37 @@ function NewEntryForm({ token }) {
           onChange={(e) => setDate(e.target.value)}
         />
         <button
-          style={styles.button}
+          style={{
+            ...styles.button,
+            opacity: loading || !text.trim() ? 0.6 : 1,
+            cursor: loading || !text.trim() ? "not-allowed" : "pointer",
+          }}
           onClick={saveEntry}
           disabled={loading || !text.trim()}
           onMouseEnter={(e) => {
-            if (!loading && text.trim()) {
-              e.target.style.transform = "translateY(-2px)";
-              e.target.style.boxShadow = "0 10px 30px rgba(102, 126, 234, 0.7)";
-            }
+            if (!loading && text.trim()) e.target.style.transform = "translateY(-2px)";
           }}
           onMouseLeave={(e) => {
             e.target.style.transform = "translateY(0)";
-            e.target.style.boxShadow = "0 8px 20px rgba(102, 126, 234, 0.5)";
           }}
         >
           {loading ? "⏳ Аналізую..." : "Зберегти запис"}
         </button>
+
+        {error && <div style={styles.errorMessage}>❌ {error}</div>}
 
         {result && (
           <div style={styles.result}>
             <h4 style={{ fontSize: "20px", marginBottom: "10px", fontWeight: "600" }}>
               🎯 Результат аналізу
             </h4>
-            <p><strong>Емоція:</strong> {result["визначена_емоція"]}</p>
-            <p><strong>Впевненість:</strong> {result["ймовірність"]}</p>
+            <p style={{ fontSize: "18px", marginBottom: "5px" }}>
+              <strong>Емоція:</strong> {emotionEmoji[result["визначена_емоція"]] || "🔍"}{" "}
+              {result["визначена_емоція"]}
+            </p>
+            <p style={{ fontSize: "18px" }}>
+              <strong>Впевненість:</strong> {(result["ймовірність"] * 100).toFixed(1)}%
+            </p>
           </div>
         )}
       </div>
@@ -568,40 +630,59 @@ function NewEntryForm({ token }) {
   );
 }
 
-// EntriesPage List
+
+// ========================
+// Entries List
+// ========================
 function EntriesList({ token }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
-  useEffect(() => {
-    fetch("http://127.0.0.1:8000/diary", {
-      headers: {
-        "Authorization": `Bearer ${token}`
-      }
+  const fetchEntries = () => {
+    setLoading(true);
+    fetch(`${API_URL}/diary`, {
+      headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        if (Array.isArray(data)) {
-          setEntries(data);
-        } else if (Array.isArray(data.entries)) {
-          setEntries(data.entries);
-        } else {
-          setEntries([]);
-        }
+        setEntries(Array.isArray(data) ? data : data.entries || []);
       })
       .catch((err) => {
         console.error("Помилка завантаження:", err);
         setError(err.message);
-        setEntries([]);
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchEntries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  const handleDelete = async (entryId) => {
+    if (!window.confirm("Видалити цей запис?")) return;
+    setDeletingId(entryId);
+    try {
+      const res = await fetch(`${API_URL}/diary/${entryId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok || res.status === 204) {
+        setEntries((prev) => prev.filter((e) => e.id !== entryId));
+      } else {
+        alert("Не вдалося видалити запис");
+      }
+    } catch (err) {
+      console.error("Помилка видалення:", err);
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const groupedByDate = entries.reduce((acc, entry) => {
     const dateKey = entry.date || "Без дати";
@@ -622,12 +703,15 @@ function EntriesList({ token }) {
 
   if (error) {
     return (
-      <div style={{ ...styles.card, textAlign: "center", padding: "40px", background: "rgba(254, 226, 226, 0.9)" }}>
+      <div style={{ ...styles.card, textAlign: "center", padding: "40px", background: "rgba(254,226,226,0.9)" }}>
         <h3 style={{ color: "#c00", marginBottom: "10px" }}>❌ Помилка завантаження</h3>
         <p style={{ color: "#666" }}>{error}</p>
-        <p style={{ color: "#666", marginTop: "10px", fontSize: "14px" }}>
-          Перевірте, чи запущений backend на http://127.0.0.1:8000
-        </p>
+        <button
+          style={{ ...styles.button, maxWidth: "200px", margin: "20px auto 0" }}
+          onClick={fetchEntries}
+        >
+          🔄 Спробувати знову
+        </button>
       </div>
     );
   }
@@ -635,7 +719,7 @@ function EntriesList({ token }) {
   return (
     <div>
       <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
-        📖 Мої записи
+        📖 Мої записи ({entries.length})
       </h2>
       {Object.keys(groupedByDate).length === 0 ? (
         <div style={{ ...styles.card, textAlign: "center", padding: "60px 30px" }}>
@@ -649,9 +733,9 @@ function EntriesList({ token }) {
           .map(([entryDate, dayEntries]) => (
             <div key={entryDate}>
               <div style={styles.dateHeader}>📅 {entryDate}</div>
-              {dayEntries.map((entry, index) => (
+              {dayEntries.map((entry) => (
                 <div
-                  key={entry.id || index}
+                  key={entry.id}
                   style={styles.entryCard}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = "translateY(-4px)";
@@ -662,16 +746,31 @@ function EntriesList({ token }) {
                     e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.08)";
                   }}
                 >
-                  <p style={{ fontSize: "16px", lineHeight: "1.7", marginBottom: "15px", color: "#2d3748" }}>
+                  <button
+                    style={styles.deleteButton}
+                    onClick={() => handleDelete(entry.id)}
+                    disabled={deletingId === entry.id}
+                    onMouseEnter={(e) => {
+                      e.target.style.background = "rgba(239, 68, 68, 0.2)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.background = "rgba(239, 68, 68, 0.1)";
+                    }}
+                  >
+                    {deletingId === entry.id ? "⏳" : "🗑️ Видалити"}
+                  </button>
+                  <p style={{ fontSize: "16px", lineHeight: "1.7", marginBottom: "15px", color: "#2d3748", paddingRight: "100px" }}>
                     {entry.text}
                   </p>
-                  <div style={{ display: "flex", gap: "15px", fontSize: "14px", color: "#718096" }}>
+                  <div style={{ display: "flex", gap: "15px", fontSize: "14px", color: "#718096", flexWrap: "wrap" }}>
                     <span>
+                      {emotionEmoji[entry.emotion] || "🔍"}{" "}
                       <strong>Емоція:</strong> {entry.emotion || "Невідомо"}
                     </span>
                     <span>•</span>
                     <span>
-                      <strong>Впевненість:</strong> {(entry.confidence || entry.probability || 0).toFixed(3)}
+                      <strong>Впевненість:</strong>{" "}
+                      {((entry.confidence || 0) * 100).toFixed(1)}%
                     </span>
                   </div>
                 </div>
@@ -683,14 +782,186 @@ function EntriesList({ token }) {
   );
 }
 
+
+// ========================
+// Statistics Page
+// ========================
+function StatsPage({ token }) {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/diary/stats/emotions`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => setStats(data))
+      .catch((err) => {
+        console.error("Помилка завантаження статистики:", err);
+        setError(err.message);
+      })
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: "center", marginTop: "50px" }}>
+        <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
+          ⏳ Завантаження статистики...
+        </h2>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div style={{ ...styles.card, textAlign: "center", padding: "40px", background: "rgba(254,226,226,0.9)" }}>
+        <h3 style={{ color: "#c00" }}>❌ Помилка</h3>
+        <p style={{ color: "#666" }}>{error}</p>
+      </div>
+    );
+  }
+
+  if (!stats || stats.total_entries === 0) {
+    return (
+      <div style={{ ...styles.card, textAlign: "center", padding: "60px 30px" }}>
+        <div style={{ fontSize: "60px", marginBottom: "20px" }}>📊</div>
+        <h3 style={{ fontSize: "24px", color: "#718096" }}>Недостатньо даних</h3>
+        <p style={{ color: "#a0aec0", marginTop: "10px" }}>
+          Додайте записи до щоденника, щоб побачити статистику
+        </p>
+      </div>
+    );
+  }
+
+  const maxCount = Math.max(...Object.values(stats.emotion_counts));
+
+  // Sort emotions by count descending
+  const sortedEmotions = Object.entries(stats.emotion_counts).sort(
+    ([, a], [, b]) => b - a
+  );
+
+  // Find dominant emotion
+  const dominantEmotion = sortedEmotions[0]?.[0] || "—";
+
+  return (
+    <div>
+      <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
+        📊 Статистика емоцій
+      </h2>
+
+      {/* Summary cards */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "20px",
+          marginBottom: "30px",
+        }}
+      >
+        <div style={styles.statCard}>
+          <div style={styles.statNumber}>{stats.total_entries}</div>
+          <div style={styles.statLabel}>Всього записів</div>
+        </div>
+        <div style={styles.statCard}>
+          <div style={styles.statNumber}>
+            {emotionEmoji[dominantEmotion] || "🔍"}
+          </div>
+          <div style={styles.statLabel}>Домінантна емоція</div>
+          <div style={{ fontSize: "16px", color: "#4a5568", fontWeight: "600", marginTop: "5px" }}>
+            {dominantEmotion}
+          </div>
+        </div>
+        <div style={styles.statCard}>
+          <div style={styles.statNumber}>
+            {(stats.average_confidence * 100).toFixed(0)}%
+          </div>
+          <div style={styles.statLabel}>Середня впевненість</div>
+        </div>
+        <div style={styles.statCard}>
+          <div style={styles.statNumber}>{Object.keys(stats.emotion_counts).length}</div>
+          <div style={styles.statLabel}>Різних емоцій</div>
+        </div>
+      </div>
+
+      {/* Emotion distribution */}
+      <div style={{ ...styles.card, marginBottom: "30px" }}>
+        <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "25px" }}>
+          📈 Розподіл емоцій
+        </h3>
+        {sortedEmotions.map(([emotion, count]) => (
+          <div key={emotion} style={styles.emotionBar}>
+            <span style={{ minWidth: "160px", fontSize: "15px", fontWeight: "600", color: "#4a5568" }}>
+              {emotionEmoji[emotion] || "🔍"} {emotion}
+            </span>
+            <div
+              style={{
+                ...styles.emotionBarFill,
+                width: `${(count / maxCount) * 100}%`,
+              }}
+            >
+              {count}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Recent emotions timeline */}
+      {stats.recent_emotions && stats.recent_emotions.length > 0 && (
+        <div style={styles.card}>
+          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "25px" }}>
+            🕐 Останні записи
+          </h3>
+          <div style={{ display: "flex", gap: "15px", flexWrap: "wrap" }}>
+            {stats.recent_emotions.map((item, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: "linear-gradient(135deg, #f8fafc, #edf2f7)",
+                  borderRadius: "16px",
+                  padding: "16px",
+                  textAlign: "center",
+                  minWidth: "120px",
+                  flex: "1",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div style={{ fontSize: "32px", marginBottom: "8px" }}>
+                  {emotionEmoji[item.emotion] || "🔍"}
+                </div>
+                <div style={{ fontSize: "13px", fontWeight: "600", color: "#4a5568" }}>
+                  {item.emotion}
+                </div>
+                <div style={{ fontSize: "12px", color: "#a0aec0", marginTop: "4px" }}>
+                  {item.date}
+                </div>
+                <div style={{ fontSize: "11px", color: "#718096", marginTop: "2px" }}>
+                  {((item.confidence || 0) * 100).toFixed(0)}%
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// ========================
 // Main App
+// ========================
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [username, setUsername] = useState("");
   const [token, setToken] = useState("");
   const [currentPage, setCurrentPage] = useState("new");
 
-  // Перевірка чи є збережений токен при завантаженні
+  // Restore session from localStorage
   useEffect(() => {
     const savedToken = localStorage.getItem("token");
     const savedUsername = localStorage.getItem("username");
@@ -709,17 +980,13 @@ export default function App() {
 
   const handleLogout = async () => {
     try {
-      // Викликаємо API logout
-      await fetch("http://127.0.0.1:8000/logout", {
+      await fetch(`${API_URL}/logout`, {
         method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`
-        }
+        headers: { Authorization: `Bearer ${token}` },
       });
-    } catch (error) {
-      console.error("Помилка при logout:", error);
+    } catch (err) {
+      console.error("Помилка при logout:", err);
     } finally {
-      // Видаляємо токен з localStorage незалежно від відповіді API
       localStorage.removeItem("token");
       localStorage.removeItem("username");
       setUsername("");
@@ -733,6 +1000,17 @@ export default function App() {
     return <AuthPage onLogin={handleLogin} />;
   }
 
+  const renderPage = () => {
+    switch (currentPage) {
+      case "entries":
+        return <EntriesList token={token} />;
+      case "stats":
+        return <StatsPage token={token} />;
+      default:
+        return <NewEntryForm token={token} />;
+    }
+  };
+
   return (
     <div style={styles.container}>
       <Header
@@ -741,9 +1019,7 @@ export default function App() {
         username={username}
         onLogout={handleLogout}
       />
-      <div style={styles.content}>
-        {currentPage === "new" ? <NewEntryForm token={token} /> : <EntriesList token={token} />}
-      </div>
+      <div style={styles.content}>{renderPage()}</div>
     </div>
   );
 }
