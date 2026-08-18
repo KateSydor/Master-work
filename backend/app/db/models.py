@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey, DateTime, Text, func
 from sqlalchemy.orm import relationship
 from .database import Base
 
@@ -22,6 +22,8 @@ class DiaryEntry(Base):
     emotion = Column(String, nullable=False)
     confidence = Column(Float)
     date = Column(Date, nullable=False)
+    tags = Column(Text, nullable=True)
+    updated_at = Column(DateTime, nullable=True, onupdate=func.now())
 
     # Додаємо зв'язок з користувачем
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
