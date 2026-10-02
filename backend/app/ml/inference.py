@@ -2,14 +2,29 @@ import os
 from transformers import pipeline
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+LOCAL_MODEL_PATH = os.path.join(BASE_DIR, "emotion_model")
 
-MODEL_PATH = os.path.join(BASE_DIR, "emotion_model")
+# MODEL_ID, наприклад: "ВАШ_НІКНЕЙМ/emotion-ua-xlm-roberta"
+MODEL_ID = os.getenv("MODEL_ID")
+# Потрібен лише якщо репозиторій моделі приватний
+HF_TOKEN = os.getenv("HF_TOKEN") or None
+
+if MODEL_ID:
+    MODEL_SOURCE = MODEL_ID
+elif os.path.isdir(LOCAL_MODEL_PATH):
+    MODEL_SOURCE = LOCAL_MODEL_PATH
+else:
+    raise RuntimeError(
+        "Модель не знайдено: задайте змінну MODEL_ID або покладіть "
+        "модель у папку emotion_model."
+    )
 
 model = pipeline(
     "text-classification",
-    model=MODEL_PATH,
-    tokenizer=MODEL_PATH,
-    return_all_scores=True
+    model=MODEL_SOURCE,
+    tokenizer=MODEL_SOURCE,
+    return_all_scores=True,
+    token=HF_TOKEN,
 )
 
 # Переклад емоцій
@@ -23,7 +38,6 @@ emotion_ua = {
     "sadness": "смуток",
     "surprise": "здивування"
 }
-
 
 def _to_ua(label: str) -> str:
     return emotion_ua.get(label, label)
@@ -51,3 +65,5 @@ def analyze_text(text: str):
             "Top-3 показує найближчі альтернативні емоції, тому результат варто сприймати як підказку, а не медичний висновок."
         )
     }
+
+

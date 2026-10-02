@@ -10,15 +10,15 @@ from backend.app.api.auth import get_current_user
 
 router = APIRouter(prefix="/diary", tags=["Diary"])
 
-EMOTION_SCORE = {
-    "радість": 2,
-    "любов": 2,
-    "здивування": 1,
-    "нейтральний стан": 0,
-    "відраза": -1,
-    "страх": -2,
-    "злість": -2,
-    "смуток": -2,
+EMOTION_VALENCE = {
+    "радість": 1.0,
+    "любов": 1.0,
+    "здивування": 0.0,
+    "нейтральний стан": 0.0,
+    "відраза": -1.0,
+    "страх": -1.0,
+    "злість": -1.0,
+    "смуток": -1.0,
 }
 
 
@@ -26,17 +26,52 @@ def parse_tags(tags: str | None) -> list[str]:
     return [tag.strip().lower() for tag in (tags or "").split(",") if tag.strip()]
 
 
-def calculate_emotional_index(entries: list[DiaryEntry]) -> int:
+def calculate_emotional_valence_index(entries: list[DiaryEntry]) -> int:
     if not entries:
         return 0
 
-    weighted_scores = []
+    indices = []
     for entry in entries:
-        base_score = EMOTION_SCORE.get(entry.emotion or "", 0)
-        confidence = entry.confidence if entry.confidence is not None else 1
-        weighted_scores.append((base_score / 2) * confidence * 100)
+        valence = EMOTION_VALENCE.get(entry.emotion or "", 0.0)
+        confidence = entry.confidence if entry.confidence is not None else 1.0
+        indices.append(valence * confidence * 100)
 
-    return round(sum(weighted_scores) / len(weighted_scores))
+    return round(sum(indices) / len(indices))
+
+
+def calculate_emotional_index(entries: list[DiaryEntry]) -> int:
+    return calculate_emotional_valence_index(entries)
+
+
+def get_valence_interpretation(index: int) -> dict:
+    if index <= -60:
+        return {
+            "category": "виражена негативна",
+            "description": "Записи мають переважно негативну емоційну спрямованість.",
+        }
+
+    if index <= -20:
+        return {
+            "category": "помірна негативна",
+            "description": "Записи мають переважно негативну емоційну спрямованість.",
+        }
+
+    if index < 20:
+        return {
+            "category": "близька до нейтральної",
+            "description": "У записах не спостерігається вираженого переважання позитивної або негативної валентності.",
+        }
+
+    if index < 60:
+        return {
+            "category": "помірна позитивна",
+            "description": "Записи мають переважно позитивну емоційну спрямованість.",
+        }
+
+    return {
+        "category": "виражена позитивна",
+        "description": "Записи мають переважно позитивну емоційну спрямованість.",
+    }
 
 
 def dominant_emotion(entries: list[DiaryEntry]) -> str | None:
@@ -67,11 +102,14 @@ def build_index_timeline(entries: list[DiaryEntry], days: int = 30) -> list[dict
     for offset in range(days - 1, -1, -1):
         day = today - timedelta(days=offset)
         day_entries = [entry for entry in entries if entry.date == day]
+        day_index = calculate_emotional_valence_index(day_entries)
         timeline.append({
             "date": str(day),
-            "index": calculate_emotional_index(day_entries),
+            "index": day_index,
+            "valence_index": day_index,
             "entries_count": len(day_entries),
             "dominant_emotion": dominant_emotion(day_entries),
+            "interpretation": get_valence_interpretation(day_index),
         })
 
     return timeline
@@ -234,9 +272,9 @@ def get_weekly_report(
     }
 
 
-# 🧭 Емоційний індекс за останні 30 днів і загалом
+# 🧭 Індекс валентності за останні 30 днів і загалом
 @router.get("/index/emotional")
-def get_emotional_index(
+def get_emotional_valence_index(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -248,11 +286,18 @@ def get_emotional_index(
     today = date.today()
     last_30_days = entries_between(entries, today - timedelta(days=29), today)
 
+    overall_index = calculate_emotional_valence_index(entries)
+    last_30_days_index = calculate_emotional_valence_index(last_30_days)
+
     return {
-        "overall_index": calculate_emotional_index(entries),
-        "last_30_days_index": calculate_emotional_index(last_30_days),
+        "overall_index": overall_index,
+        "overall_valence_index": overall_index,
+        "last_30_days_index": last_30_days_index,
+        "last_30_days_valence_index": last_30_days_index,
         "timeline": build_index_timeline(entries, days=30),
         "scale": {"min": -100, "max": 100, "neutral": 0},
+        "overall_interpretation": get_valence_interpretation(overall_index),
+        "last_30_days_interpretation": get_valence_interpretation(last_30_days_index),
     }
 
 
@@ -278,7 +323,7 @@ def get_monthly_report(
     emotion_counts = Counter(entry.emotion or "Невідомо" for entry in entries)
     tag_counts = Counter(tag for entry in entries for tag in parse_tags(entry.tags))
     active_days = len({entry.date for entry in entries})
-    index = calculate_emotional_index(entries)
+    index = calculate_emotional_valence_index(entries)
     dominant = emotion_counts.most_common(1)[0][0] if emotion_counts else None
 
     best_day = None
@@ -289,7 +334,7 @@ def get_monthly_report(
 
     if grouped:
         day_scores = [
-            {"date": str(day), "index": calculate_emotional_index(day_entries)}
+            {"date": str(day), "index": calculate_emotional_valence_index(day_entries)}
             for day, day_entries in grouped.items()
         ]
         best_day = max(day_scores, key=lambda item: item["index"])
@@ -300,7 +345,7 @@ def get_monthly_report(
     else:
         summary = (
             f"У поточному місяці додано {len(entries)} запис(ів) у {active_days} активний(і) день(дні). "
-            f"Домінантна емоція — “{dominant}”, емоційний індекс місяця: {index}."
+            f"Домінантна емоція — “{dominant}”, індекс валентності місяця: {index}."
         )
 
     return {
@@ -339,7 +384,7 @@ def get_tag_analytics(
     for tag, related_entries in tag_entries.items():
         emotion_counts = Counter(entry.emotion or "Невідомо" for entry in related_entries)
         dominant, dominant_count = emotion_counts.most_common(1)[0]
-        index = calculate_emotional_index(related_entries)
+        index = calculate_emotional_valence_index(related_entries)
         share = dominant_count / len(related_entries)
         item = {
             "tag": tag,
@@ -388,8 +433,10 @@ def get_dashboard(
         "today_emotion": dominant_emotion(today_entries),
         "week_emotion": dominant_emotion(week_entries),
         "month_emotion": dominant_emotion(month_entries),
-        "week_index": calculate_emotional_index(week_entries),
-        "month_index": calculate_emotional_index(month_entries),
+        "week_index": calculate_emotional_valence_index(week_entries),
+        "week_valence_index": calculate_emotional_valence_index(week_entries),
+        "month_index": calculate_emotional_valence_index(month_entries),
+        "month_valence_index": calculate_emotional_valence_index(month_entries),
         "streak_days": calculate_streak(entries),
         "recent": [
             {"date": str(entry.date), "emotion": entry.emotion, "confidence": entry.confidence, "text": entry.text[:120]}

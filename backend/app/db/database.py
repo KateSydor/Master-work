@@ -3,14 +3,17 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 from backend.app.core.config import DATABASE_URL
 
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False}
-)
+if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False},
+    )
+else:
+    # PostgreSQL (Neon): pool_pre_ping відновлює з'єднання після "засинання" бази
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
-
 
 def ensure_optional_diary_columns():
     """Add new nullable columns to existing SQLite tables without requiring Alembic."""

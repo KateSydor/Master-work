@@ -1,6 +1,72 @@
 import { useState, useEffect } from "react";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+// ========================
+// Design tokens
+// ========================
+// A warmer, more organic palette than a plain "notebook": soft cream
+// paper, warm ink-brown text, sage as the calm working colour, and
+// terracotta as the one warm accent that gets to be a little louder
+// (buttons, highlights, the mood the whole app leans on for "alive").
+const palette = {
+  paper: "#F5EAD2",
+  paperDeep: "#ECDFC1",
+  paperLine: "rgba(59, 50, 39, 0.14)",
+  cardBg: "#FBF4E4",
+  cardGlass: "rgba(251, 244, 228, 0.72)",
+  ink: "#3B3227",
+  inkSoft: "#6B5F4F",
+  inkFaint: "#9A8D78",
+  indigo: "#4B7A50",       // primary working colour (vivid sage)
+  indigoLight: "#6FA06B",  // sage, lighter
+  brass: "#E07A3F",        // primary accent (vivid terracotta/orange)
+  brassLight: "#F2A25F",
+  wine: "#D1483A",
+  wineLight: "#E37364",
+  sage: "#4B7A50",
+};
+
+const brassGradient = `linear-gradient(135deg, ${palette.brass} 0%, ${palette.brassLight} 100%)`;
+const sageGradient = `linear-gradient(135deg, ${palette.indigo} 0%, ${palette.indigoLight} 100%)`;
+const cardShadow = "0 10px 30px rgba(59,50,39,0.10), 0 2px 8px rgba(59,50,39,0.06)";
+const glassBorder = "1px solid rgba(255,255,255,0.5)";
+
+const appBackground = `
+  radial-gradient(circle at 10% 0%, rgba(75, 122, 80, 0.08), transparent 45%),
+  radial-gradient(circle at 92% 6%, rgba(224, 122, 63, 0.10), transparent 42%),
+  ${"#F5EAD2"}
+`;
+
+const fontSerif = '"Iowan Old Style", Georgia, "Times New Roman", serif';
+const fontSans = '"Inter", "Segoe UI", system-ui, -apple-system, sans-serif';
+
+// A small quill mark used instead of a boxed letter — the brand should
+// read as "written", not as an app-icon tile.
+function BrandMark({ size = 26, color = palette.brass }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
+      <path
+        d="M19.5 4.5c-4.2 0-8.6 2.1-11.3 6.1-1.6 2.4-2.4 5-2.6 7.3 2.3-.4 4.7-1.4 6.9-3.1 3.6-2.8 5.5-6.6 7-10.3z"
+        fill={color}
+        opacity="0.9"
+      />
+      <path d="M5.6 18.9 12.4 11" stroke={color} strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+    </svg>
+  );
+}
+
+// Puts the gradient background on <body> itself, so it covers the whole
+// viewport and nothing (margin collapsing, page edges) can reveal a flat
+// strip of a different colour.
+function GlobalStyle() {
+  return (
+    <style>{`
+      html, body, #root { margin: 0; padding: 0; min-height: 100%; }
+      body { background: ${appBackground}; background-attachment: fixed; }
+      * { box-sizing: border-box; }
+    `}</style>
+  );
+}
 
 // ========================
 // Styles
@@ -8,20 +74,14 @@ const API_URL = "http://127.0.0.1:8000";
 const styles = {
   container: {
     minHeight: "100vh",
-    background: "linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)",
-    backgroundAttachment: "fixed",
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-    position: "relative",
-    overflow: "hidden",
+    fontFamily: fontSans,
+    color: palette.ink,
   },
   header: {
-    background: "rgba(255, 255, 255, 0.1)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
+    background: palette.paper,
     padding: "20px 40px",
-    color: "white",
-    boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-    border: "1px solid rgba(255, 255, 255, 0.18)",
+    color: palette.ink,
+    borderBottom: `1px solid ${palette.paperLine}`,
   },
   headerContent: {
     maxWidth: "1200px",
@@ -30,219 +90,249 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: "10px",
+    gap: "14px",
   },
-  logo: { fontSize: "24px", fontWeight: "700" },
-  nav: { display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" },
+  logoRow: { display: "flex", alignItems: "center", gap: "10px" },
+  logo: { fontSize: "19px", fontWeight: "600", fontFamily: fontSerif, letterSpacing: "0.2px", color: palette.ink },
+  nav: { display: "flex", gap: "4px", alignItems: "center", flexWrap: "wrap" },
   navButton: {
-    background: "rgba(255,255,255,0.15)",
-    border: "1px solid rgba(255, 255, 255, 0.3)",
-    padding: "10px 20px",
-    borderRadius: "12px",
-    color: "white",
+    background: "transparent",
+    border: "none",
+    borderBottom: "2px solid transparent",
+    padding: "8px 12px",
+    color: palette.inkSoft,
     cursor: "pointer",
-    fontWeight: "600",
-    transition: "all 0.3s ease",
-    backdropFilter: "blur(10px)",
-    WebkitBackdropFilter: "blur(10px)",
+    fontWeight: "500",
+    fontSize: "14.5px",
+    transition: "color 0.2s ease, border-color 0.2s ease",
+  },
+  navButtonActive: {
+    color: palette.ink,
+    borderBottom: `2px solid ${palette.brass}`,
+  },
+  headerCta: {
+    background: brassGradient,
+    color: palette.paper,
+    border: "none",
+    borderRadius: "999px",
+    padding: "10px 20px",
     fontSize: "14px",
+    fontWeight: "600",
+    cursor: "pointer",
+    boxShadow: "0 6px 16px rgba(224,122,63,0.35)",
+    transition: "transform 0.2s ease, box-shadow 0.2s ease",
+    marginLeft: "8px",
   },
   content: {
     maxWidth: "1200px",
     margin: "0 auto",
-    padding: "50px 20px",
+    padding: "48px 24px 80px",
   },
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
-    gap: "30px",
-    marginTop: "30px",
+    gap: "24px",
+    marginTop: "24px",
   },
   card: {
-    background: "rgba(255, 255, 255, 0.95)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
-    borderRadius: "24px",
-    padding: "30px",
-    boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-    border: "1px solid rgba(255, 255, 255, 0.18)",
-    transition: "all 0.3s ease",
+    background: palette.cardGlass,
+    backdropFilter: "blur(16px)",
+    WebkitBackdropFilter: "blur(16px)",
+    borderRadius: "16px",
+    padding: "28px",
+    border: glassBorder,
+    boxShadow: cardShadow,
+    transition: "transform 0.25s ease, box-shadow 0.25s ease",
   },
   infoCard: {
-    background: "linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
-    color: "white",
+    background: sageGradient,
+    color: palette.paper,
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
-    border: "1px solid rgba(255, 255, 255, 0.3)",
+    border: `1px solid ${palette.indigo}`,
   },
+  // Vertical centring is done by the flex wrapper in AuthPage, so the
+  // card itself has no vertical margin (which used to collapse outwards
+  // and expose a flat strip above the card).
   authCard: {
-    maxWidth: "500px",
-    margin: "80px auto",
-    background: "rgba(255, 255, 255, 0.95)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
-    borderRadius: "24px",
-    padding: "40px",
-    boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
-    border: "1px solid rgba(255, 255, 255, 0.18)",
+    width: "100%",
+    maxWidth: "440px",
+    margin: "0 auto",
+    background: palette.cardGlass,
+    backdropFilter: "blur(18px)",
+    WebkitBackdropFilter: "blur(18px)",
+    borderRadius: "20px",
+    padding: "44px 40px",
+    border: glassBorder,
+    boxShadow: "0 20px 50px rgba(59,50,39,0.16), 0 4px 14px rgba(59,50,39,0.08)",
+  },
+  authWrapper: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "40px 16px",
   },
   title: {
-    fontSize: "32px",
-    fontWeight: "700",
+    fontSize: "28px",
+    fontWeight: "600",
     marginBottom: "20px",
-    color: "#2d3748",
+    color: palette.ink,
+    fontFamily: fontSerif,
   },
   textarea: {
     width: "100%",
     minHeight: "180px",
-    padding: "15px",
-    borderRadius: "16px",
-    border: "2px solid rgba(102, 126, 234, 0.2)",
+    padding: "16px",
+    borderRadius: "10px",
+    border: `1px solid ${palette.paperLine}`,
     fontSize: "16px",
+    lineHeight: "1.6",
     fontFamily: "inherit",
     resize: "vertical",
-    transition: "all 0.3s ease",
-    backgroundColor: "rgba(248, 250, 252, 0.8)",
+    backgroundColor: palette.paperDeep,
     outline: "none",
     boxSizing: "border-box",
+    color: palette.ink,
   },
   input: {
     width: "100%",
-    padding: "15px",
-    borderRadius: "16px",
-    border: "2px solid rgba(102, 126, 234, 0.2)",
-    fontSize: "16px",
-    marginTop: "15px",
-    backgroundColor: "rgba(248, 250, 252, 0.8)",
+    padding: "13px 14px",
+    borderRadius: "10px",
+    border: `1px solid ${palette.paperLine}`,
+    fontSize: "15px",
+    marginTop: "14px",
+    backgroundColor: palette.paperDeep,
     outline: "none",
     boxSizing: "border-box",
-    transition: "all 0.3s ease",
+    color: palette.ink,
+    fontFamily: "inherit",
   },
   button: {
     width: "100%",
-    padding: "16px",
+    padding: "14px",
     marginTop: "20px",
-    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-    color: "white",
+    background: brassGradient,
+    color: palette.paper,
     border: "none",
-    borderRadius: "16px",
-    fontSize: "18px",
+    borderRadius: "999px",
+    fontSize: "16px",
     fontWeight: "600",
     cursor: "pointer",
-    transition: "all 0.3s ease",
-    boxShadow: "0 8px 20px rgba(102, 126, 234, 0.5)",
+    boxShadow: "0 10px 24px rgba(224,122,63,0.38)",
+    transition: "transform 0.2s ease, box-shadow 0.2s ease",
   },
   secondaryButton: {
     width: "100%",
-    padding: "16px",
-    marginTop: "15px",
-    background: "transparent",
-    color: "#667eea",
-    border: "2px solid #667eea",
-    borderRadius: "16px",
-    fontSize: "18px",
+    padding: "14px",
+    marginTop: "12px",
+    background: "rgba(255,255,255,0.4)",
+    color: palette.ink,
+    border: `1px solid ${palette.paperLine}`,
+    borderRadius: "999px",
+    fontSize: "16px",
     fontWeight: "600",
     cursor: "pointer",
-    transition: "all 0.3s ease",
+    transition: "background 0.2s ease, transform 0.2s ease",
   },
   result: {
     marginTop: "20px",
-    padding: "20px",
-    borderRadius: "16px",
-    background: "linear-gradient(135deg, rgba(240, 147, 251, 0.9) 0%, rgba(245, 87, 108, 0.9) 100%)",
-    backdropFilter: "blur(10px)",
-    color: "white",
-    border: "1px solid rgba(255, 255, 255, 0.3)",
+    padding: "22px",
+    borderRadius: "14px",
+    background: sageGradient,
+    color: palette.paper,
+    boxShadow: "0 14px 30px rgba(75,122,80,0.25)",
+    borderLeft: `4px solid ${palette.brass}`,
   },
   entryCard: {
-    background: "rgba(255, 255, 255, 0.9)",
-    backdropFilter: "blur(10px)",
-    borderRadius: "16px",
-    padding: "20px",
-    marginBottom: "15px",
-    boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
-    border: "1px solid rgba(255, 255, 255, 0.5)",
-    transition: "all 0.3s ease",
+    background: palette.cardGlass,
+    backdropFilter: "blur(14px)",
+    WebkitBackdropFilter: "blur(14px)",
+    borderRadius: "14px",
+    padding: "22px",
+    marginBottom: "14px",
+    border: glassBorder,
+    boxShadow: "0 8px 22px rgba(59,50,39,0.08)",
+    transition: "transform 0.25s ease, box-shadow 0.25s ease",
     position: "relative",
   },
   dateHeader: {
-    fontSize: "20px",
-    fontWeight: "700",
-    color: "#fff",
-    marginTop: "30px",
-    marginBottom: "15px",
-    textShadow: "0 2px 10px rgba(0,0,0,0.2)",
+    fontSize: "17px",
+    fontWeight: "600",
+    color: palette.ink,
+    marginTop: "28px",
+    marginBottom: "12px",
+    fontFamily: fontSerif,
+    paddingBottom: "6px",
+    borderBottom: `1px solid ${palette.paperLine}`,
   },
   chip: {
     display: "inline-block",
-    padding: "8px 16px",
-    background: "rgba(255,255,255,0.25)",
-    backdropFilter: "blur(10px)",
-    borderRadius: "20px",
+    padding: "7px 15px",
+    background: "rgba(241, 234, 217, 0.12)",
+    borderRadius: "999px",
     marginRight: "10px",
     marginTop: "10px",
-    fontSize: "14px",
-    fontWeight: "600",
-    border: "1px solid rgba(255, 255, 255, 0.3)",
+    fontSize: "13.5px",
+    fontWeight: "500",
+    border: "1px solid rgba(241, 234, 217, 0.3)",
   },
   errorMessage: {
-    marginTop: "15px",
-    padding: "12px",
-    borderRadius: "12px",
-    background: "rgba(239, 68, 68, 0.1)",
-    color: "#dc2626",
+    marginTop: "14px",
+    padding: "12px 14px",
+    borderRadius: "8px",
+    background: "rgba(123, 59, 70, 0.08)",
+    color: palette.wine,
     fontSize: "14px",
-    border: "1px solid rgba(239, 68, 68, 0.3)",
+    borderLeft: `3px solid ${palette.wine}`,
   },
   successMessage: {
-    marginTop: "15px",
-    padding: "12px",
-    borderRadius: "12px",
-    background: "rgba(34, 197, 94, 0.1)",
-    color: "#16a34a",
+    marginTop: "14px",
+    padding: "12px 14px",
+    borderRadius: "8px",
+    background: "rgba(85, 112, 92, 0.08)",
+    color: palette.sage,
     fontSize: "14px",
-    border: "1px solid rgba(34, 197, 94, 0.3)",
+    borderLeft: `3px solid ${palette.sage}`,
   },
   deleteButton: {
     position: "absolute",
-    top: "12px",
-    right: "12px",
-    background: "rgba(239, 68, 68, 0.1)",
-    border: "1px solid rgba(239, 68, 68, 0.3)",
+    top: "18px",
+    right: "18px",
+    background: "transparent",
+    border: `1px solid ${palette.paperLine}`,
     borderRadius: "8px",
     padding: "6px 12px",
     cursor: "pointer",
     fontSize: "13px",
-    color: "#dc2626",
-    fontWeight: "600",
-    transition: "all 0.2s ease",
+    color: palette.inkSoft,
+    fontWeight: "500",
   },
   statCard: {
-    background: "rgba(255, 255, 255, 0.95)",
-    backdropFilter: "blur(20px)",
-    borderRadius: "20px",
+    background: palette.cardGlass,
+    backdropFilter: "blur(14px)",
+    WebkitBackdropFilter: "blur(14px)",
+    borderRadius: "16px",
     padding: "24px",
-    boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
-    border: "1px solid rgba(255, 255, 255, 0.18)",
-    textAlign: "center",
+    border: glassBorder,
+    boxShadow: cardShadow,
+    transition: "transform 0.25s ease, box-shadow 0.25s ease",
+    textAlign: "left",
   },
   statNumber: {
-    fontSize: "42px",
-    fontWeight: "800",
-    background: "linear-gradient(135deg, #667eea, #764ba2)",
+    fontSize: "36px",
+    fontWeight: "700",
+    backgroundImage: sageGradient,
     WebkitBackgroundClip: "text",
     WebkitTextFillColor: "transparent",
-    marginBottom: "5px",
+    backgroundClip: "text",
+    fontFamily: fontSerif,
+    marginBottom: "6px",
   },
   statLabel: {
-    fontSize: "14px",
-    color: "#718096",
+    fontSize: "13px",
+    color: palette.inkFaint,
     fontWeight: "600",
-    textTransform: "uppercase",
-    letterSpacing: "1px",
   },
   emotionBar: {
     display: "flex",
@@ -251,22 +341,22 @@ const styles = {
     gap: "12px",
   },
   emotionBarFill: {
-    height: "28px",
-    borderRadius: "14px",
-    background: "linear-gradient(135deg, #667eea, #764ba2)",
-    transition: "width 0.6s ease",
-    minWidth: "30px",
+    height: "24px",
+    borderRadius: "8px",
+    boxShadow: "0 3px 8px rgba(59,50,39,0.15)",
+    transition: "width 0.5s ease",
+    minWidth: "28px",
     display: "flex",
     alignItems: "center",
     justifyContent: "flex-end",
     paddingRight: "10px",
-    color: "white",
+    color: palette.paper,
     fontSize: "12px",
     fontWeight: "700",
   },
   helperText: {
     fontSize: "13px",
-    color: "#718096",
+    color: palette.inkFaint,
     marginTop: "8px",
     lineHeight: "1.5",
   },
@@ -274,26 +364,28 @@ const styles = {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
     gap: "10px",
-    marginTop: "15px",
+    marginTop: "14px",
   },
   promptButton: {
-    border: "1px solid rgba(102, 126, 234, 0.25)",
-    background: "rgba(102, 126, 234, 0.08)",
-    color: "#4c51bf",
-    borderRadius: "14px",
+    border: `1px solid ${palette.paperLine}`,
+    background: palette.paperDeep,
+    color: palette.inkSoft,
+    borderRadius: "8px",
     padding: "10px 12px",
     cursor: "pointer",
-    fontWeight: "600",
+    fontWeight: "500",
+    fontSize: "13.5px",
     textAlign: "left",
-    transition: "all 0.2s ease",
   },
   filterPanel: {
-    background: "rgba(255, 255, 255, 0.95)",
-    borderRadius: "20px",
+    background: palette.cardGlass,
+    backdropFilter: "blur(14px)",
+    WebkitBackdropFilter: "blur(14px)",
+    borderRadius: "16px",
     padding: "20px",
-    marginBottom: "24px",
-    boxShadow: "0 8px 28px rgba(0,0,0,0.08)",
-    border: "1px solid rgba(255, 255, 255, 0.25)",
+    marginBottom: "22px",
+    border: glassBorder,
+    boxShadow: cardShadow,
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
     gap: "14px",
@@ -301,103 +393,110 @@ const styles = {
   },
   select: {
     width: "100%",
-    padding: "12px 14px",
-    borderRadius: "14px",
-    border: "2px solid rgba(102, 126, 234, 0.2)",
-    fontSize: "15px",
-    backgroundColor: "rgba(248, 250, 252, 0.95)",
+    padding: "11px 13px",
+    borderRadius: "8px",
+    border: `1px solid ${palette.paperLine}`,
+    fontSize: "14.5px",
+    backgroundColor: palette.paperDeep,
     outline: "none",
     boxSizing: "border-box",
+    color: palette.ink,
   },
   compactButton: {
-    padding: "12px 16px",
-    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-    color: "white",
+    padding: "12px 20px",
+    background: brassGradient,
+    color: palette.paper,
     border: "none",
-    borderRadius: "14px",
-    fontSize: "15px",
-    fontWeight: "700",
+    borderRadius: "999px",
+    fontSize: "14.5px",
+    fontWeight: "600",
     cursor: "pointer",
-    boxShadow: "0 6px 16px rgba(102, 126, 234, 0.35)",
+    boxShadow: "0 8px 18px rgba(224,122,63,0.32)",
+    transition: "transform 0.2s ease, box-shadow 0.2s ease",
   },
   progressTrack: {
     width: "100%",
-    height: "10px",
+    height: "6px",
     borderRadius: "999px",
-    background: "rgba(255,255,255,0.35)",
+    background: palette.paperLine,
     overflow: "hidden",
     marginTop: "10px",
   },
   progressFill: {
     height: "100%",
     borderRadius: "999px",
-    background: "rgba(255,255,255,0.95)",
-    transition: "width 0.5s ease",
+    transition: "width 0.4s ease",
   },
   insightGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-    gap: "18px",
+    gap: "16px",
     marginBottom: "30px",
   },
   dashboardHero: {
-    background: "linear-gradient(135deg, rgba(255,255,255,0.96), rgba(255,255,255,0.86))",
-    borderRadius: "28px",
-    padding: "32px",
-    boxShadow: "0 12px 40px rgba(0,0,0,0.12)",
-    border: "1px solid rgba(255,255,255,0.35)",
-    marginBottom: "28px",
+    background: sageGradient,
+    color: palette.paper,
+    borderRadius: "20px",
+    padding: "34px",
+    marginBottom: "26px",
+    border: "1px solid rgba(255,255,255,0.25)",
+    boxShadow: "0 18px 40px rgba(75,122,80,0.28)",
   },
   dashboardGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: "18px",
-    marginBottom: "28px",
+    gap: "16px",
+    marginBottom: "26px",
   },
-  indexBadge: {
+  infoTag: {
+    position: "absolute",
+    top: "14px",
+    right: "14px",
+    width: "20px",
+    height: "20px",
+    borderRadius: "50%",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    minWidth: "96px",
-    padding: "12px 18px",
+    background: "transparent",
+    color: palette.inkFaint,
+    fontWeight: "600",
+    fontSize: "12px",
+    border: `1px solid ${palette.paperLine}`,
+    cursor: "help",
+  },
+  moodDot: {
+    display: "inline-block",
+    width: "9px",
+    height: "9px",
+    borderRadius: "50%",
+    marginRight: "8px",
+    flexShrink: 0,
+  },
+  moodBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    padding: "6px 14px",
     borderRadius: "999px",
-    color: "white",
-    fontWeight: "900",
-    fontSize: "28px",
-    boxShadow: "0 8px 22px rgba(0,0,0,0.16)",
-  },
-  miniTimeline: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(34px, 1fr))",
-    gap: "6px",
-    alignItems: "end",
-    minHeight: "96px",
-    marginTop: "18px",
+    fontWeight: "600",
+    fontSize: "13.5px",
   },
 };
 
-// Emoji mapping for emotions
-const emotionEmoji = {
-  "радість": "😊",
-  "смуток": "😢",
-  "злість": "😡",
-  "страх": "😰",
-  "любов": "❤️",
-  "здивування": "😲",
-  "відраза": "🤢",
-  "нейтральний стан": "😐",
-};
-
+// ========================
+// Emotion palette — a quiet colour and a small mark, not a cartoon face
+// ========================
 const emotionColors = {
-  "радість": "#f6ad55",
-  "смуток": "#63b3ed",
-  "злість": "#fc8181",
-  "страх": "#9f7aea",
-  "любов": "#f687b3",
-  "здивування": "#4fd1c5",
-  "відраза": "#68d391",
-  "нейтральний стан": "#a0aec0",
+  "радість": "#E0A430",
+  "смуток": "#4A87BD",
+  "злість": "#D1483A",
+  "страх": "#8A6FC2",
+  "любов": "#E0637F",
+  "здивування": "#2FA99A",
+  "відраза": "#8FA23F",
+  "нейтральний стан": "#A79A82",
 };
+const emotionFallbackColor = palette.inkFaint;
 
 const writingPrompts = [
   "Сьогодні я відчула/відчув...",
@@ -414,19 +513,32 @@ const parseTags = (tags) => String(tags || "")
   .filter(Boolean);
 
 const getIndexColor = (index) => {
-  if (index >= 35) return "#38a169";
-  if (index >= 10) return "#68d391";
-  if (index > -10) return "#a0aec0";
-  if (index > -35) return "#f6ad55";
-  return "#e53e3e";
+  if (index <= -60) return palette.wine;
+  if (index <= -20) return palette.brass;
+  if (index < 20) return palette.inkFaint;
+  if (index < 60) return palette.indigoLight;
+  return palette.sage;
 };
 
 const getIndexLabel = (index) => {
-  if (index >= 35) return "позитивна динаміка";
-  if (index >= 10) return "помірно позитивно";
-  if (index > -10) return "нейтрально";
-  if (index > -35) return "потребує уваги";
-  return "складний період";
+  if (index <= -60) return "Виражено негативний";
+  if (index <= -20) return "Переважно негативний";
+  if (index < 20) return "Переважно нейтральний";
+  if (index < 60) return "Переважно позитивний";
+  return "Виражено позитивний";
+};
+
+const getIndexDescription = (index) => {
+  if (index <= -60) return "Емоційний фон записів має виражено негативну спрямованість.";
+  if (index <= -20) return "Емоційний фон записів є переважно негативним.";
+  if (index < 20) return "Емоційний фон записів близький до нейтрального.";
+  if (index < 60) return "Емоційний фон записів має переважно позитивну спрямованість.";
+  return "Емоційний фон записів має виражено позитивну спрямованість.";
+};
+
+const getValenceTooltip = (index, periodLabel) => {
+  const status = getIndexLabel(index);
+  return `${periodLabel}: ${status}. Індекс валентності — кількісний показник переважання позитивної або негативної емоційної спрямованості в записах. Значення від -100 до +100. Поточне значення: ${index}.`;
 };
 
 const downloadCsv = (entries) => {
@@ -452,6 +564,26 @@ const downloadCsv = (entries) => {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 };
+
+// Small, quiet mood indicator: a colour mark plus the emotion's own name.
+// Used everywhere an emoji-face used to stand in for the emotion.
+function Mood({ emotion, size = "normal" }) {
+  const color = emotionColors[emotion] || emotionFallbackColor;
+  if (size === "badge") {
+    return (
+      <span style={{ ...styles.moodBadge, background: `${color}1c`, color }}>
+        <span style={{ ...styles.moodDot, background: color }} />
+        {emotion || "Невідомо"}
+      </span>
+    );
+  }
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center" }}>
+      <span style={{ ...styles.moodDot, background: color }} />
+      {emotion || "—"}
+    </span>
+  );
+}
 
 
 // ========================
@@ -499,12 +631,12 @@ function AuthPage({ onLogin }) {
 
       if (res.ok) {
         if (isLogin) {
-          setSuccess("Успішний вхід!");
+          setSuccess("Успішний вхід.");
           localStorage.setItem("token", data.access_token);
           localStorage.setItem("username", data.username);
           setTimeout(() => onLogin(data.username, data.access_token), 800);
         } else {
-          setSuccess("Реєстрація успішна! Тепер увійдіть.");
+          setSuccess("Реєстрація успішна. Тепер увійдіть.");
           setTimeout(() => {
             setIsLogin(true);
             setPassword("");
@@ -525,24 +657,25 @@ function AuthPage({ onLogin }) {
 
   const inputFocusHandlers = {
     onFocus: (e) => {
-      e.target.style.borderColor = "#667eea";
-      e.target.style.boxShadow = "0 0 0 3px rgba(102, 126, 234, 0.1)";
+      e.target.style.borderColor = palette.indigo;
     },
     onBlur: (e) => {
-      e.target.style.borderColor = "rgba(102, 126, 234, 0.2)";
-      e.target.style.boxShadow = "none";
+      e.target.style.borderColor = palette.paperLine;
     },
   };
 
   return (
-    <div style={styles.container}>
+    <div style={{ ...styles.container, ...styles.authWrapper }}>
+      <GlobalStyle />
       <div style={styles.authCard}>
-        <div style={{ textAlign: "center", marginBottom: "30px" }}>
-          <div style={{ fontSize: "60px", marginBottom: "15px" }}>🧠</div>
-          <h2 style={{ fontSize: "32px", fontWeight: "700", color: "#2d3748", marginBottom: "10px" }}>
-            Емоційний Щоденник
+        <div style={{ textAlign: "center", marginBottom: "32px" }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
+            <BrandMark size={34} />
+          </div>
+          <h2 style={{ fontSize: "27px", fontWeight: "600", color: palette.ink, marginBottom: "8px", fontFamily: fontSerif }}>
+            Емоційний щоденник
           </h2>
-          <p style={{ color: "#718096", fontSize: "16px" }}>
+          <p style={{ color: palette.inkFaint, fontSize: "15px" }}>
             {isLogin ? "Увійдіть до свого акаунту" : "Створіть новий акаунт"}
           </p>
         </div>
@@ -578,26 +711,26 @@ function AuthPage({ onLogin }) {
         )}
 
         <button
-          style={styles.button}
+          style={{ ...styles.button, opacity: loading ? 0.7 : 1 }}
           onClick={handleSubmit}
           disabled={loading}
-          onMouseEnter={(e) => { if (!loading) e.target.style.transform = "translateY(-2px)"; }}
-          onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; }}
+          onMouseEnter={(e) => { if (!loading) { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 14px 30px rgba(224,122,63,0.45)"; } }}
+          onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 10px 24px rgba(224,122,63,0.38)"; }}
         >
-          {loading ? "⏳ Завантаження..." : isLogin ? "Увійти" : "Зареєструватися"}
+          {loading ? "Завантаження…" : isLogin ? "Увійти" : "Зареєструватися"}
         </button>
 
         <button
           style={styles.secondaryButton}
           onClick={() => { setIsLogin(!isLogin); setError(""); setSuccess(""); }}
-          onMouseEnter={(e) => { e.target.style.background = "rgba(102, 126, 234, 0.1)"; }}
-          onMouseLeave={(e) => { e.target.style.background = "transparent"; }}
+          onMouseEnter={(e) => { e.target.style.background = "rgba(255,255,255,0.7)"; }}
+          onMouseLeave={(e) => { e.target.style.background = "rgba(255,255,255,0.4)"; }}
         >
           {isLogin ? "Створити новий акаунт" : "Вже є акаунт? Увійти"}
         </button>
 
-        {error && <div style={styles.errorMessage}>❌ {error}</div>}
-        {success && <div style={styles.successMessage}>✅ {success}</div>}
+        {error && <div style={styles.errorMessage}>{error}</div>}
+        {success && <div style={styles.successMessage}>{success}</div>}
       </div>
     </div>
   );
@@ -611,58 +744,45 @@ function Header({ currentPage, setCurrentPage, username, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const pages = [
-    { key: "dashboard", label: "🏠 Dashboard" },
-    { key: "new", label: "✏️ Новий запис" },
-    { key: "entries", label: "📖 Мої записи" },
-    { key: "stats", label: "📊 Статистика" },
+    { key: "dashboard", label: "Огляд" },
+    { key: "new", label: "Новий запис" },
+    { key: "entries", label: "Мої записи" },
+    { key: "stats", label: "Статистика" },
   ];
 
   return (
     <div style={styles.header}>
       <div style={styles.headerContent}>
-        <div style={styles.logo}>🧠 Емоційний Щоденник</div>
+        <div style={styles.logoRow}>
+          <BrandMark size={22} />
+          <div style={styles.logo}>Емоційний щоденник</div>
+        </div>
         <div style={styles.nav}>
           {pages.map((page) => (
             <button
               key={page.key}
               style={{
                 ...styles.navButton,
-                background: currentPage === page.key
-                  ? "rgba(255,255,255,0.3)"
-                  : "rgba(255,255,255,0.15)",
+                ...(currentPage === page.key ? styles.navButtonActive : {}),
               }}
               onClick={() => setCurrentPage(page.key)}
-              onMouseEnter={(e) => {
-                e.target.style.background = "rgba(255,255,255,0.3)";
-                e.target.style.transform = "translateY(-2px)";
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.background =
-                  currentPage === page.key
-                    ? "rgba(255,255,255,0.3)"
-                    : "rgba(255,255,255,0.15)";
-                e.target.style.transform = "translateY(0)";
-              }}
             >
               {page.label}
             </button>
           ))}
-          <span style={{ marginLeft: "10px", fontWeight: "600" }}>👤 {username}</span>
+          <button style={styles.headerCta} onClick={() => setCurrentPage("new")}>
+            Новий запис
+          </button>
+          <span style={{ marginLeft: "10px", fontSize: "13.5px", color: palette.inkFaint }}>{username}</span>
           <button
-            style={styles.navButton}
+            style={{ ...styles.navButton, marginLeft: "0px" }}
             onClick={async () => {
               setLoggingOut(true);
               await onLogout();
             }}
             disabled={loggingOut}
-            onMouseEnter={(e) => {
-              if (!loggingOut) e.target.style.background = "rgba(239, 68, 68, 0.3)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.15)";
-            }}
           >
-            {loggingOut ? "⏳ Вихід..." : "🚪 Вийти"}
+            {loggingOut ? "Вихід…" : "Вийти"}
           </button>
         </div>
       </div>
@@ -703,102 +823,92 @@ function DashboardPage({ token, setCurrentPage }) {
   if (loading) {
     return (
       <div style={{ textAlign: "center", marginTop: "50px" }}>
-        <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
-          ⏳ Завантаження dashboard...
-        </h2>
+        <h2 style={styles.title}>Завантаження…</h2>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ ...styles.card, textAlign: "center", padding: "40px", background: "rgba(254,226,226,0.9)" }}>
-        <h3 style={{ color: "#c00" }}>❌ Помилка</h3>
-        <p style={{ color: "#666" }}>{error}</p>
+      <div style={{ ...styles.card, textAlign: "center", padding: "40px", borderLeft: `4px solid ${palette.wine}` }}>
+        <h3 style={{ color: palette.wine, fontFamily: fontSerif }}>Помилка</h3>
+        <p style={{ color: palette.inkSoft }}>{error}</p>
       </div>
     );
   }
 
   const weekIndex = dashboard?.week_index ?? 0;
   const monthIndex = dashboard?.month_index ?? 0;
-  const timeline = emotionalIndex?.timeline || [];
-  const maxAbs = 100;
+  const weekMood = getIndexLabel(weekIndex);
+  const monthMood = getIndexLabel(monthIndex);
 
   return (
     <div>
       <div style={styles.dashboardHero}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: "24px", flexWrap: "wrap", alignItems: "center" }}>
           <div>
-            <h2 style={{ ...styles.title, marginBottom: "10px" }}>🏠 Персональний dashboard</h2>
-            <p style={{ color: "#4a5568", lineHeight: "1.7", margin: 0 }}>
-              Короткий огляд ваших записів, емоційної динаміки та активності щоденника.
+            <h2 style={{ ...styles.title, color: palette.paper, marginBottom: "10px" }}>Огляд</h2>
+            <p style={{ color: "rgba(241,234,217,0.8)", lineHeight: "1.7", margin: 0 }}>
+              Короткий підсумок ваших записів, емоційної динаміки та активності щоденника.
             </p>
           </div>
-          <button style={{ ...styles.compactButton, minWidth: "190px" }} onClick={() => setCurrentPage("new")}>
-            ✏️ Додати запис
+          <button
+            style={{ ...styles.compactButton, minWidth: "180px" }}
+            onClick={() => setCurrentPage("new")}
+            onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; }}
+          >
+            Додати запис
           </button>
         </div>
       </div>
 
       <div style={styles.dashboardGrid}>
-        <div style={styles.statCard}>
-          <div style={{ ...styles.indexBadge, background: getIndexColor(weekIndex) }}>{weekIndex}</div>
-          <div style={{ ...styles.statLabel, marginTop: "12px" }}>Індекс тижня</div>
-          <p style={{ color: "#718096", marginBottom: 0 }}>{getIndexLabel(weekIndex)}</p>
+        <div style={{ ...styles.statCard, position: "relative" }}>
+          <span title={getValenceTooltip(weekIndex, "Цього тижня")} aria-label="Пояснення індексу валентності" style={styles.infoTag}>i</span>
+          <div style={{ ...styles.statLabel, marginTop: "4px" }}>Цього тижня</div>
+          <div style={{ fontSize: "20px", fontWeight: "700", color: getIndexColor(weekIndex), marginTop: "10px", marginBottom: "6px", fontFamily: fontSerif }}>
+            {weekMood}
+          </div>
+          <p style={{ color: palette.inkFaint, lineHeight: "1.6", marginBottom: 0, fontSize: "14px" }}>{getIndexDescription(weekIndex)}</p>
         </div>
-        <div style={styles.statCard}>
-          <div style={{ ...styles.indexBadge, background: getIndexColor(monthIndex) }}>{monthIndex}</div>
-          <div style={{ ...styles.statLabel, marginTop: "12px" }}>Індекс місяця</div>
-          <p style={{ color: "#718096", marginBottom: 0 }}>{getIndexLabel(monthIndex)}</p>
+        <div style={{ ...styles.statCard, position: "relative" }}>
+          <span title={getValenceTooltip(monthIndex, "Цього місяця")} aria-label="Пояснення індексу валентності" style={styles.infoTag}>i</span>
+          <div style={{ ...styles.statLabel, marginTop: "4px" }}>Цього місяця</div>
+          <div style={{ fontSize: "20px", fontWeight: "700", color: getIndexColor(monthIndex), marginTop: "10px", marginBottom: "6px", fontFamily: fontSerif }}>
+            {monthMood}
+          </div>
+          <p style={{ color: palette.inkFaint, lineHeight: "1.6", marginBottom: 0, fontSize: "14px" }}>{getIndexDescription(monthIndex)}</p>
         </div>
         <div style={styles.statCard}>
           <div style={styles.statNumber}>{dashboard?.streak_days || 0}</div>
-          <div style={styles.statLabel}>Streak днів</div>
-          <p style={{ color: "#718096", marginBottom: 0 }}>🔥 серія щоденника</p>
+          <div style={styles.statLabel}>Найбільша серія днів</div>
+          <p style={{ color: palette.inkFaint, marginBottom: 0, marginTop: "8px", fontSize: "14px" }}>Регулярні записи роблять динаміку помітнішою</p>
         </div>
         <div style={styles.statCard}>
           <div style={styles.statNumber}>{dashboard?.total_entries || 0}</div>
-          <div style={styles.statLabel}>Усього записів</div>
-          <p style={{ color: "#718096", marginBottom: 0 }}>сьогодні: {dashboard?.today_entries || 0}</p>
+          <div style={styles.statLabel}>Записів у щоденнику</div>
+          <p style={{ color: palette.inkFaint, marginBottom: 0, marginTop: "8px", fontSize: "14px" }}>сьогодні: {dashboard?.today_entries || 0}</p>
         </div>
       </div>
 
-      <div style={styles.dashboardGrid}>
-        <div style={styles.card}>
-          <h3 style={{ color: "#2d3748", marginTop: 0 }}>🌤️ Поточні емоції</h3>
-          <p><strong>Сьогодні:</strong> {dashboard?.today_emotion ? `${emotionEmoji[dashboard.today_emotion] || "🔍"} ${dashboard.today_emotion}` : "ще немає запису"}</p>
-          <p><strong>Тиждень:</strong> {dashboard?.week_emotion ? `${emotionEmoji[dashboard.week_emotion] || "🔍"} ${dashboard.week_emotion}` : "—"}</p>
-          <p><strong>Місяць:</strong> {dashboard?.month_emotion ? `${emotionEmoji[dashboard.month_emotion] || "🔍"} ${dashboard.month_emotion}` : "—"}</p>
-        </div>
-        <div style={styles.card}>
-          <h3 style={{ color: "#2d3748", marginTop: 0 }}>📈 Індекс за 30 днів</h3>
-          <div style={styles.miniTimeline}>
-            {timeline.map((day) => (
-              <div
-                key={day.date}
-                title={`${day.date}: ${day.index}`}
-                style={{
-                  height: `${Math.max(8, Math.abs(day.index) / maxAbs * 80)}px`,
-                  background: getIndexColor(day.index),
-                  borderRadius: "8px 8px 3px 3px",
-                  opacity: day.entries_count ? 1 : 0.22,
-                  alignSelf: day.index >= 0 ? "end" : "start",
-                }}
-              />
-            ))}
-          </div>
-          <p style={styles.helperText}>Кожен стовпчик — день. Колір і висота показують емоційний індекс.</p>
+      <div style={styles.card}>
+        <h3 style={{ color: palette.ink, marginTop: 0, fontFamily: fontSerif, fontWeight: "600" }}>Поточні емоції</h3>
+        <div style={{ display: "flex", gap: "28px", flexWrap: "wrap" }}>
+          <p style={{ marginBottom: 0 }}><strong>Сьогодні:</strong>{" "}{dashboard?.today_emotion ? <Mood emotion={dashboard.today_emotion} /> : "ще немає запису"}</p>
+          <p style={{ marginBottom: 0 }}><strong>Тиждень:</strong>{" "}{dashboard?.week_emotion ? <Mood emotion={dashboard.week_emotion} /> : "—"}</p>
+          <p style={{ marginBottom: 0 }}><strong>Місяць:</strong>{" "}{dashboard?.month_emotion ? <Mood emotion={dashboard.month_emotion} /> : "—"}</p>
         </div>
       </div>
 
       {dashboard?.recent?.length > 0 && (
-        <div style={styles.card}>
-          <h3 style={{ color: "#2d3748", marginTop: 0 }}>🕐 Останні записи</h3>
+        <div style={{ ...styles.card, marginTop: "24px" }}>
+          <h3 style={{ color: palette.ink, marginTop: 0, fontFamily: fontSerif, fontWeight: "600" }}>Останні записи</h3>
           {dashboard.recent.map((entry, index) => (
-            <div key={`${entry.date}-${index}`} style={{ padding: "12px 0", borderBottom: index === dashboard.recent.length - 1 ? "none" : "1px solid #e2e8f0" }}>
-              <strong>{emotionEmoji[entry.emotion] || "🔍"} {entry.emotion}</strong>
-              <span style={{ color: "#718096" }}> · {entry.date}</span>
-              <p style={{ color: "#4a5568", marginBottom: 0 }}>{entry.text}</p>
+            <div key={`${entry.date}-${index}`} style={{ padding: "14px 0", borderBottom: index === dashboard.recent.length - 1 ? "none" : `1px solid ${palette.paperLine}` }}>
+              <Mood emotion={entry.emotion} size="badge" />
+              <span style={{ color: palette.inkFaint, marginLeft: "10px", fontSize: "13px" }}>{entry.date}</span>
+              <p style={{ color: palette.inkSoft, marginBottom: 0, marginTop: "8px" }}>{entry.text}</p>
             </div>
           ))}
         </div>
@@ -867,9 +977,9 @@ function NewEntryForm({ token }) {
 
       setText("");
       setTags("");
-      setSuccess("Запис збережено. Його вже можна знайти у розділі “Мої записи”.");
-      setTimeout(() => setResult(null), 6000);
-      setTimeout(() => setSuccess(""), 6000);
+      setSuccess("Запис збережено. Його вже можна знайти у розділі «Мої записи».");
+      setTimeout(() => setResult(null), 60000);
+      setTimeout(() => setSuccess(""), 60000);
     } catch (err) {
       setError(err.message || "Щось пішло не так");
       console.error("Помилка:", err);
@@ -881,24 +991,26 @@ function NewEntryForm({ token }) {
   return (
     <div style={styles.grid}>
       <div style={{ ...styles.card, ...styles.infoCard }}>
-        <div style={{ fontSize: "60px", marginBottom: "20px" }}>🧠</div>
-        <h2 style={{ fontSize: "36px", fontWeight: "700", marginBottom: "20px" }}>
-          Емоційний Щоденник
+        <div style={{ marginBottom: "22px" }}>
+          <BrandMark size={32} color={palette.paper} />
+        </div>
+        <h2 style={{ fontSize: "30px", fontWeight: "600", marginBottom: "18px", fontFamily: fontSerif }}>
+          Емоційний щоденник
         </h2>
-        <p style={{ fontSize: "18px", lineHeight: "1.7", marginBottom: "30px", opacity: 0.95 }}>
-          Записуйте свої думки та емоції щодня. Штучний інтелект допоможе
-          відстежувати ваш психоемоційний стан у динаміці.
+        <p style={{ fontSize: "16px", lineHeight: "1.7", marginBottom: "26px", color: "rgba(241,234,217,0.85)" }}>
+          Записуйте свої думки та емоції щодня. Аналіз допоможе відстежувати
+          ваш психоемоційний стан у динаміці.
         </p>
         <div>
-          <span style={styles.chip}>✨ AI-аналіз</span>
-          <span style={styles.chip}>📅 Щоденні записи</span>
-          <span style={styles.chip}>📊 Статистика</span>
+          <span style={styles.chip}>AI-аналіз</span>
+          <span style={styles.chip}>Щоденні записи</span>
+          <span style={styles.chip}>Статистика</span>
         </div>
       </div>
 
       <div style={styles.card}>
-        <h3 style={{ fontSize: "24px", fontWeight: "700", marginBottom: "20px", color: "#2d3748" }}>
-          ✏️ Новий запис
+        <h3 style={{ fontSize: "22px", fontWeight: "600", marginBottom: "18px", color: palette.ink, fontFamily: fontSerif }}>
+          Новий запис
         </h3>
         <div style={styles.promptGrid}>
           {writingPrompts.map((prompt) => (
@@ -907,14 +1019,6 @@ function NewEntryForm({ token }) {
               type="button"
               style={styles.promptButton}
               onClick={() => addPrompt(prompt)}
-              onMouseEnter={(e) => {
-                e.target.style.background = "rgba(102, 126, 234, 0.14)";
-                e.target.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.background = "rgba(102, 126, 234, 0.08)";
-                e.target.style.transform = "translateY(0)";
-              }}
             >
               {prompt}
             </button>
@@ -928,14 +1032,8 @@ function NewEntryForm({ token }) {
           placeholder="Опишіть ваш день, думки та почуття..."
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onFocus={(e) => {
-            e.target.style.borderColor = "#667eea";
-            e.target.style.boxShadow = "0 0 0 3px rgba(102, 126, 234, 0.1)";
-          }}
-          onBlur={(e) => {
-            e.target.style.borderColor = "rgba(102, 126, 234, 0.2)";
-            e.target.style.boxShadow = "none";
-          }}
+          onFocus={(e) => { e.target.style.borderColor = palette.indigo; }}
+          onBlur={(e) => { e.target.style.borderColor = palette.paperLine; }}
         />
         <div style={{ ...styles.helperText, display: "flex", justifyContent: "space-between", gap: "12px" }}>
           <span>{text.trim().split(/\s+/).filter(Boolean).length} слів</span>
@@ -965,38 +1063,31 @@ function NewEntryForm({ token }) {
           }}
           onClick={saveEntry}
           disabled={loading || !text.trim()}
-          onMouseEnter={(e) => {
-            if (!loading && text.trim()) e.target.style.transform = "translateY(-2px)";
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.transform = "translateY(0)";
-          }}
+          onMouseEnter={(e) => { if (!loading && text.trim()) { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 14px 30px rgba(224,122,63,0.45)"; } }}
+          onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 10px 24px rgba(224,122,63,0.38)"; }}
         >
-          {loading ? "⏳ Аналізую..." : "Зберегти запис"}
+          {loading ? "Аналізую…" : "Зберегти запис"}
         </button>
 
-        {error && <div style={styles.errorMessage}>❌ {error}</div>}
-        {success && <div style={styles.successMessage}>✅ {success}</div>}
+        {error && <div style={styles.errorMessage}>{error}</div>}
+        {success && <div style={styles.successMessage}>{success}</div>}
 
         {result && (
-          <div style={{
-            ...styles.result,
-            background: `linear-gradient(135deg, ${emotionColors[result["визначена_емоція"]] || "#667eea"} 0%, #764ba2 100%)`,
-          }}>
-            <h4 style={{ fontSize: "20px", marginBottom: "10px", fontWeight: "600" }}>
-              🎯 Результат аналізу
+          <div style={styles.result}>
+            <h4 style={{ fontSize: "18px", marginBottom: "12px", fontWeight: "600", fontFamily: fontSerif }}>
+              Результат аналізу
             </h4>
-            <p style={{ fontSize: "18px", marginBottom: "5px" }}>
-              <strong>Емоція:</strong> {emotionEmoji[result["визначена_емоція"]] || "🔍"}{" "}
-              {result["визначена_емоція"]}
+            <p style={{ fontSize: "16px", marginBottom: "6px" }}>
+              <strong>Емоція:</strong> {result["визначена_емоція"]}
             </p>
-            <p style={{ fontSize: "18px" }}>
+            <p style={{ fontSize: "16px" }}>
               <strong>Впевненість:</strong> {(result["ймовірність"] * 100).toFixed(1)}%
             </p>
-            <div style={styles.progressTrack}>
+            <div style={{ ...styles.progressTrack, background: "rgba(241,234,217,0.25)" }}>
               <div
                 style={{
                   ...styles.progressFill,
+                  background: palette.brass,
                   width: `${normalizeConfidence(result["ймовірність"]) * 100}%`,
                 }}
               />
@@ -1006,14 +1097,14 @@ function NewEntryForm({ token }) {
                 <strong>Top-3 варіанти:</strong>
                 {result.top_3.map((item) => (
                   <div key={item["емоція"]} style={{ marginTop: "8px" }}>
-                    {emotionEmoji[item["емоція"]] || "🔍"} {item["емоція"]} — {(normalizeConfidence(item["ймовірність"]) * 100).toFixed(1)}%
+                    {item["емоція"]} — {(normalizeConfidence(item["ймовірність"]) * 100).toFixed(1)}%
                   </div>
                 ))}
               </div>
             )}
             {result["пояснення"] && (
-              <p style={{ marginTop: "14px", lineHeight: "1.6", opacity: 0.95 }}>
-                ℹ️ {result["пояснення"]}
+              <p style={{ marginTop: "14px", lineHeight: "1.6", color: "rgba(241,234,217,0.85)" }}>
+                {result["пояснення"]}
               </p>
             )}
           </div>
@@ -1166,23 +1257,21 @@ function EntriesList({ token }) {
   if (loading) {
     return (
       <div style={{ textAlign: "center", marginTop: "50px" }}>
-        <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
-          ⏳ Завантаження...
-        </h2>
+        <h2 style={styles.title}>Завантаження…</h2>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ ...styles.card, textAlign: "center", padding: "40px", background: "rgba(254,226,226,0.9)" }}>
-        <h3 style={{ color: "#c00", marginBottom: "10px" }}>❌ Помилка завантаження</h3>
-        <p style={{ color: "#666" }}>{error}</p>
+      <div style={{ ...styles.card, textAlign: "center", padding: "40px", borderLeft: `4px solid ${palette.wine}` }}>
+        <h3 style={{ color: palette.wine, marginBottom: "10px", fontFamily: fontSerif }}>Помилка завантаження</h3>
+        <p style={{ color: palette.inkSoft }}>{error}</p>
         <button
           style={{ ...styles.button, maxWidth: "200px", margin: "20px auto 0" }}
           onClick={fetchEntries}
         >
-          🔄 Спробувати знову
+          Спробувати знову
         </button>
       </div>
     );
@@ -1190,11 +1279,11 @@ function EntriesList({ token }) {
 
   return (
     <div>
-      <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
-        📖 Мої записи ({filteredEntries.length} із {entries.length})
+      <h2 style={styles.title}>
+        Мої записи ({filteredEntries.length} із {entries.length})
       </h2>
       <div style={styles.filterPanel}>
-        <label style={{ fontWeight: "700", color: "#4a5568" }}>
+        <label style={{ fontWeight: "600", color: palette.inkSoft, fontSize: "14px" }}>
           Пошук
           <input
             style={{ ...styles.select, marginTop: "8px" }}
@@ -1204,7 +1293,7 @@ function EntriesList({ token }) {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </label>
-        <label style={{ fontWeight: "700", color: "#4a5568" }}>
+        <label style={{ fontWeight: "600", color: palette.inkSoft, fontSize: "14px" }}>
           Емоція
           <select
             style={{ ...styles.select, marginTop: "8px" }}
@@ -1214,12 +1303,12 @@ function EntriesList({ token }) {
             <option value="all">Усі емоції</option>
             {uniqueEmotions.map((emotion) => (
               <option key={emotion} value={emotion}>
-                {emotionEmoji[emotion] || "🔍"} {emotion}
+                {emotion}
               </option>
             ))}
           </select>
         </label>
-        <label style={{ fontWeight: "700", color: "#4a5568" }}>
+        <label style={{ fontWeight: "600", color: palette.inkSoft, fontSize: "14px" }}>
           Сортування
           <select
             style={{ ...styles.select, marginTop: "8px" }}
@@ -1235,17 +1324,16 @@ function EntriesList({ token }) {
           onClick={() => downloadCsv(filteredEntries)}
           disabled={!filteredEntries.length}
         >
-          ⬇️ Експорт CSV
+          Експорт CSV
         </button>
       </div>
       {Object.keys(groupedByDate).length === 0 ? (
         <div style={{ ...styles.card, textAlign: "center", padding: "60px 30px" }}>
-          <div style={{ fontSize: "60px", marginBottom: "20px" }}>📝</div>
-          <h3 style={{ fontSize: "24px", color: "#718096" }}>
+          <h3 style={{ fontSize: "20px", color: palette.inkFaint, fontFamily: fontSerif, fontWeight: "600" }}>
             {entries.length ? "Нічого не знайдено" : "Записів поки немає"}
           </h3>
-          <p style={{ color: "#a0aec0", marginTop: "10px" }}>
-            {entries.length ? "Спробуйте змінити пошук або фільтр емоцій." : "Почніть вести щоденник прямо зараз!"}
+          <p style={{ color: palette.inkFaint, marginTop: "10px" }}>
+            {entries.length ? "Спробуйте змінити пошук або фільтр емоцій." : "Почніть вести щоденник прямо зараз."}
           </p>
         </div>
       ) : (
@@ -1253,59 +1341,41 @@ function EntriesList({ token }) {
           .sort(([dateA], [dateB]) => sortOrder === "newest" ? dateB.localeCompare(dateA) : dateA.localeCompare(dateB))
           .map(([entryDate, dayEntries]) => (
             <div key={entryDate}>
-              <div style={styles.dateHeader}>📅 {entryDate}</div>
+              <div style={styles.dateHeader}>{entryDate}</div>
               {dayEntries.map((entry) => (
                 <div
                   key={entry.id}
                   style={styles.entryCard}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = "translateY(-4px)";
-                    e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.12)";
+                    e.currentTarget.style.transform = "translateY(-3px)";
+                    e.currentTarget.style.boxShadow = "0 16px 34px rgba(59,50,39,0.14)";
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.transform = "translateY(0)";
-                    e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.08)";
+                    e.currentTarget.style.boxShadow = "0 8px 22px rgba(59,50,39,0.08)";
                   }}
                 >
                   <button
                     style={styles.deleteButton}
                     onClick={() => handleDelete(entry.id)}
                     disabled={deletingId === entry.id}
-                    onMouseEnter={(e) => {
-                      e.target.style.background = "rgba(239, 68, 68, 0.2)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.background = "rgba(239, 68, 68, 0.1)";
-                    }}
                   >
-                    {deletingId === entry.id ? "⏳" : "🗑️ Видалити"}
+                    {deletingId === entry.id ? "…" : "Видалити"}
                   </button>
                   <button
                     style={{
                       ...styles.deleteButton,
-                      right: "125px",
-                      background: "rgba(102, 126, 234, 0.1)",
-                      border: "1px solid rgba(102, 126, 234, 0.3)",
-                      color: "#4c51bf",
+                      right: "104px",
+                      color: palette.indigo,
+                      borderColor: palette.indigo,
                     }}
                     onClick={() => startEdit(entry)}
                     disabled={editingId === entry.id || savingEdit}
                   >
-                    ✏️ Редагувати
+                    Редагувати
                   </button>
-                  <div style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "8px 14px",
-                    borderRadius: "999px",
-                    background: `${emotionColors[entry.emotion] || "#a0aec0"}22`,
-                    color: emotionColors[entry.emotion] || "#4a5568",
-                    fontWeight: "800",
-                    marginBottom: "14px",
-                  }}>
-                    <span>{emotionEmoji[entry.emotion] || "🔍"}</span>
-                    <span>{entry.emotion || "Невідомо"}</span>
+                  <div style={{ marginBottom: "14px" }}>
+                    <Mood emotion={entry.emotion} size="badge" />
                   </div>
                   {editingId === entry.id ? (
                     <div>
@@ -1333,16 +1403,16 @@ function EntriesList({ token }) {
                           onClick={() => saveEdit(entry.id)}
                           disabled={savingEdit}
                         >
-                          {savingEdit ? "⏳ Збереження..." : "💾 Зберегти"}
+                          {savingEdit ? "Збереження…" : "Зберегти"}
                         </button>
                         <button
                           style={{
                             ...styles.compactButton,
                             flex: "1",
                             minWidth: "160px",
-                            background: "#edf2f7",
-                            color: "#4a5568",
-                            boxShadow: "none",
+                            background: "transparent",
+                            color: palette.inkSoft,
+                            border: `1px solid ${palette.paperLine}`,
                           }}
                           onClick={cancelEdit}
                           disabled={savingEdit}
@@ -1353,7 +1423,7 @@ function EntriesList({ token }) {
                     </div>
                   ) : (
                     <>
-                      <p style={{ fontSize: "16px", lineHeight: "1.7", marginBottom: "15px", color: "#2d3748", paddingRight: "100px" }}>
+                      <p style={{ fontSize: "15.5px", lineHeight: "1.7", marginBottom: "15px", color: palette.ink, paddingRight: "100px" }}>
                         {entry.text}
                       </p>
                       {parseTags(entry.tags).length > 0 && (
@@ -1362,12 +1432,13 @@ function EntriesList({ token }) {
                             <span
                               key={tag}
                               style={{
-                                padding: "6px 10px",
+                                padding: "5px 11px",
                                 borderRadius: "999px",
-                                background: "rgba(102, 126, 234, 0.1)",
-                                color: "#4c51bf",
-                                fontSize: "13px",
-                                fontWeight: "700",
+                                background: palette.paperDeep,
+                                color: palette.inkSoft,
+                                fontSize: "12.5px",
+                                fontWeight: "600",
+                                border: `1px solid ${palette.paperLine}`,
                               }}
                             >
                               #{tag}
@@ -1375,17 +1446,17 @@ function EntriesList({ token }) {
                           ))}
                         </div>
                       )}
-                      <div style={{ display: "flex", gap: "15px", fontSize: "14px", color: "#718096", flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", gap: "15px", fontSize: "13.5px", color: palette.inkFaint, flexWrap: "wrap" }}>
                         <span>
                           <strong>Впевненість:</strong>{" "}
                           {((entry.confidence || 0) * 100).toFixed(1)}%
                         </span>
                       </div>
-                      <div style={{ ...styles.progressTrack, background: "#edf2f7" }}>
+                      <div style={styles.progressTrack}>
                         <div
                           style={{
                             ...styles.progressFill,
-                            background: emotionColors[entry.emotion] || "#667eea",
+                            background: emotionColors[entry.emotion] || emotionFallbackColor,
                             width: `${normalizeConfidence(entry.confidence) * 100}%`,
                           }}
                         />
@@ -1461,18 +1532,16 @@ function StatsPage({ token }) {
   if (loading) {
     return (
       <div style={{ textAlign: "center", marginTop: "50px" }}>
-        <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
-          ⏳ Завантаження статистики...
-        </h2>
+        <h2 style={styles.title}>Завантаження статистики…</h2>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ ...styles.card, textAlign: "center", padding: "40px", background: "rgba(254,226,226,0.9)" }}>
-        <h3 style={{ color: "#c00" }}>❌ Помилка</h3>
-        <p style={{ color: "#666" }}>{error}</p>
+      <div style={{ ...styles.card, textAlign: "center", padding: "40px", borderLeft: `4px solid ${palette.wine}` }}>
+        <h3 style={{ color: palette.wine, fontFamily: fontSerif }}>Помилка</h3>
+        <p style={{ color: palette.inkSoft }}>{error}</p>
       </div>
     );
   }
@@ -1480,9 +1549,8 @@ function StatsPage({ token }) {
   if (!stats || stats.total_entries === 0) {
     return (
       <div style={{ ...styles.card, textAlign: "center", padding: "60px 30px" }}>
-        <div style={{ fontSize: "60px", marginBottom: "20px" }}>📊</div>
-        <h3 style={{ fontSize: "24px", color: "#718096" }}>Недостатньо даних</h3>
-        <p style={{ color: "#a0aec0", marginTop: "10px" }}>
+        <h3 style={{ fontSize: "20px", color: palette.inkFaint, fontFamily: fontSerif, fontWeight: "600" }}>Недостатньо даних</h3>
+        <p style={{ color: palette.inkFaint, marginTop: "10px" }}>
           Додайте записи до щоденника, щоб побачити статистику
         </p>
       </div>
@@ -1514,8 +1582,8 @@ function StatsPage({ token }) {
 
   return (
     <div>
-      <h2 style={{ ...styles.title, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.2)" }}>
-        📊 Статистика емоцій
+      <h2 style={styles.title}>
+        Статистика емоцій
       </h2>
 
       {/* Summary cards */}
@@ -1523,8 +1591,8 @@ function StatsPage({ token }) {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: "20px",
-          marginBottom: "30px",
+          gap: "18px",
+          marginBottom: "28px",
         }}
       >
         <div style={styles.statCard}>
@@ -1532,13 +1600,10 @@ function StatsPage({ token }) {
           <div style={styles.statLabel}>Всього записів</div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statNumber}>
-            {emotionEmoji[dominantEmotion] || "🔍"}
+          <div style={{ marginTop: "4px" }}>
+            <Mood emotion={dominantEmotion} size="badge" />
           </div>
-          <div style={styles.statLabel}>Домінантна емоція</div>
-          <div style={{ fontSize: "16px", color: "#4a5568", fontWeight: "600", marginTop: "5px" }}>
-            {dominantEmotion}
-          </div>
+          <div style={{ ...styles.statLabel, marginTop: "12px" }}>Домінантна емоція</div>
         </div>
         <div style={styles.statCard}>
           <div style={styles.statNumber}>
@@ -1553,28 +1618,28 @@ function StatsPage({ token }) {
       </div>
 
       {weeklyReport && (
-        <div style={{ ...styles.card, marginBottom: "30px" }}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "15px" }}>
-            📆 Щотижневий звіт
+        <div style={{ ...styles.card, marginBottom: "26px" }}>
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "14px", fontFamily: fontSerif }}>
+            Щотижневий звіт
           </h3>
-          <p style={{ color: "#4a5568", lineHeight: "1.7", marginBottom: "18px" }}>
+          <p style={{ color: palette.inkSoft, lineHeight: "1.7", marginBottom: "18px" }}>
             {weeklyReport.summary}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "14px" }}>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Період</strong>
-              <div style={{ color: "#718096", marginTop: "6px" }}>
+              <div style={{ color: palette.inkFaint, marginTop: "6px" }}>
                 {weeklyReport.period?.from} — {weeklyReport.period?.to}
               </div>
             </div>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Активні дні</strong>
-              <div style={{ color: "#718096", marginTop: "6px" }}>{weeklyReport.active_days}</div>
+              <div style={{ color: palette.inkFaint, marginTop: "6px" }}>{weeklyReport.active_days}</div>
             </div>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Домінантна емоція</strong>
-              <div style={{ color: "#718096", marginTop: "6px" }}>
-                {weeklyReport.dominant_emotion ? `${emotionEmoji[weeklyReport.dominant_emotion] || "🔍"} ${weeklyReport.dominant_emotion}` : "—"}
+              <div style={{ marginTop: "8px" }}>
+                {weeklyReport.dominant_emotion ? <Mood emotion={weeklyReport.dominant_emotion} /> : "—"}
               </div>
             </div>
           </div>
@@ -1582,57 +1647,59 @@ function StatsPage({ token }) {
       )}
 
       {emotionalIndex && (
-        <div style={{ ...styles.card, marginBottom: "30px" }}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "18px" }}>
-            🧭 Емоційний індекс
+        <div style={{ ...styles.card, marginBottom: "26px" }}>
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "18px", fontFamily: fontSerif }}>
+            Емоційний фон
           </h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "16px" }}>
-            <div style={{ padding: "18px", borderRadius: "18px", background: "#f8fafc", textAlign: "center" }}>
-              <div style={{ ...styles.indexBadge, background: getIndexColor(emotionalIndex.overall_index) }}>
-                {emotionalIndex.overall_index}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+            <div style={{ padding: "18px", borderRadius: "12px", background: palette.paperDeep, textAlign: "left", position: "relative" }}>
+              <span title={getValenceTooltip(emotionalIndex.overall_index, "За весь період")} aria-label="Пояснення індексу валентності" style={styles.infoTag}>i</span>
+              <div style={{ ...styles.statLabel, marginBottom: "8px" }}>За весь період</div>
+              <div style={{ fontSize: "22px", fontWeight: "700", color: getIndexColor(emotionalIndex.overall_index), marginBottom: "8px", fontFamily: fontSerif }}>
+                {getIndexLabel(emotionalIndex.overall_index)}
               </div>
-              <div style={{ ...styles.statLabel, marginTop: "10px" }}>Загальний індекс</div>
-              <p style={{ color: "#718096", marginBottom: 0 }}>{getIndexLabel(emotionalIndex.overall_index)}</p>
+              <p style={{ color: palette.inkFaint, margin: 0, fontSize: "14px" }}>{getIndexDescription(emotionalIndex.overall_index)}</p>
             </div>
-            <div style={{ padding: "18px", borderRadius: "18px", background: "#f8fafc", textAlign: "center" }}>
-              <div style={{ ...styles.indexBadge, background: getIndexColor(emotionalIndex.last_30_days_index) }}>
-                {emotionalIndex.last_30_days_index}
+            <div style={{ padding: "18px", borderRadius: "12px", background: palette.paperDeep, textAlign: "left", position: "relative" }}>
+              <span title={getValenceTooltip(emotionalIndex.last_30_days_index, "Останні 30 днів")} aria-label="Пояснення індексу валентності" style={styles.infoTag}>i</span>
+              <div style={{ ...styles.statLabel, marginBottom: "8px" }}>Останні 30 днів</div>
+              <div style={{ fontSize: "22px", fontWeight: "700", color: getIndexColor(emotionalIndex.last_30_days_index), marginBottom: "8px", fontFamily: fontSerif }}>
+                {getIndexLabel(emotionalIndex.last_30_days_index)}
               </div>
-              <div style={{ ...styles.statLabel, marginTop: "10px" }}>Останні 30 днів</div>
-              <p style={{ color: "#718096", marginBottom: 0 }}>{getIndexLabel(emotionalIndex.last_30_days_index)}</p>
+              <p style={{ color: palette.inkFaint, margin: 0, fontSize: "14px" }}>{getIndexDescription(emotionalIndex.last_30_days_index)}</p>
             </div>
           </div>
         </div>
       )}
 
       {monthlyReport && (
-        <div style={{ ...styles.card, marginBottom: "30px" }}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "15px" }}>
-            🗓️ Місячний звіт
+        <div style={{ ...styles.card, marginBottom: "26px" }}>
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "14px", fontFamily: fontSerif }}>
+            Місячний звіт
           </h3>
-          <p style={{ color: "#4a5568", lineHeight: "1.7", marginBottom: "18px" }}>
+          <p style={{ color: palette.inkSoft, lineHeight: "1.7", marginBottom: "18px" }}>
             {monthlyReport.summary}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "14px" }}>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Активні дні</strong>
-              <div style={{ color: "#718096", marginTop: "6px" }}>{monthlyReport.active_days}</div>
+              <div style={{ color: palette.inkFaint, marginTop: "6px" }}>{monthlyReport.active_days}</div>
             </div>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Індекс місяця</strong>
-              <div style={{ color: getIndexColor(monthlyReport.emotional_index), marginTop: "6px", fontWeight: "800" }}>
+              <div style={{ color: getIndexColor(monthlyReport.emotional_index), marginTop: "6px", fontWeight: "700" }}>
                 {monthlyReport.emotional_index}
               </div>
             </div>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Найкращий день</strong>
-              <div style={{ color: "#718096", marginTop: "6px" }}>
+              <div style={{ color: palette.inkFaint, marginTop: "6px" }}>
                 {monthlyReport.best_day ? `${monthlyReport.best_day.date} (${monthlyReport.best_day.index})` : "—"}
               </div>
             </div>
-            <div style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+            <div style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
               <strong>Найскладніший день</strong>
-              <div style={{ color: "#718096", marginTop: "6px" }}>
+              <div style={{ color: palette.inkFaint, marginTop: "6px" }}>
                 {monthlyReport.worst_day ? `${monthlyReport.worst_day.date} (${monthlyReport.worst_day.index})` : "—"}
               </div>
             </div>
@@ -1641,19 +1708,19 @@ function StatsPage({ token }) {
       )}
 
       {tagAnalytics && (tagAnalytics.tags?.length > 0 || tagAnalytics.possible_triggers?.length > 0) && (
-        <div style={{ ...styles.card, marginBottom: "30px" }}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "18px" }}>
-            🏷️ Аналітика тегів і можливих тригерів
+        <div style={{ ...styles.card, marginBottom: "26px" }}>
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "18px", fontFamily: fontSerif }}>
+            Аналітика тегів і можливих тригерів
           </h3>
           {tagAnalytics.possible_triggers?.length > 0 && (
             <div style={{ marginBottom: "18px" }}>
-              <strong style={{ color: "#2d3748" }}>Можливі емоційні тригери:</strong>
+              <strong style={{ color: palette.ink }}>Можливі емоційні тригери:</strong>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px", marginTop: "12px" }}>
                 {tagAnalytics.possible_triggers.slice(0, 4).map((trigger) => (
-                  <div key={trigger.tag} style={{ padding: "14px", borderRadius: "16px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.18)" }}>
+                  <div key={trigger.tag} style={{ padding: "14px", borderRadius: "10px", background: "rgba(123,59,70,0.06)", border: `1px solid rgba(123,59,70,0.18)` }}>
                     <strong>#{trigger.tag}</strong>
-                    <div style={{ color: "#718096", marginTop: "6px" }}>
-                      {emotionEmoji[trigger.possible_trigger_emotion] || "🔍"} {trigger.possible_trigger_emotion} · {trigger.entries_count} запис(ів)
+                    <div style={{ color: palette.inkFaint, marginTop: "6px" }}>
+                      <Mood emotion={trigger.possible_trigger_emotion} /> · {trigger.entries_count} запис(ів)
                     </div>
                   </div>
                 ))}
@@ -1663,12 +1730,12 @@ function StatsPage({ token }) {
           {tagAnalytics.tags?.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "12px" }}>
               {tagAnalytics.tags.slice(0, 8).map((tag) => (
-                <div key={tag.tag} style={{ padding: "14px", borderRadius: "16px", background: "#f8fafc" }}>
+                <div key={tag.tag} style={{ padding: "14px", borderRadius: "10px", background: palette.paperDeep }}>
                   <strong>#{tag.tag}</strong>
-                  <div style={{ color: "#718096", marginTop: "6px" }}>
-                    {tag.count} запис(ів) · {emotionEmoji[tag.dominant_emotion] || "🔍"} {tag.dominant_emotion}
+                  <div style={{ color: palette.inkFaint, marginTop: "6px" }}>
+                    {tag.count} запис(ів) · <Mood emotion={tag.dominant_emotion} />
                   </div>
-                  <div style={{ color: getIndexColor(tag.emotional_index), fontWeight: "800", marginTop: "4px" }}>
+                  <div style={{ color: getIndexColor(tag.emotional_index), fontWeight: "700", marginTop: "6px" }}>
                     індекс: {tag.emotional_index}
                   </div>
                 </div>
@@ -1679,9 +1746,9 @@ function StatsPage({ token }) {
       )}
 
       {Array.isArray(stats.top_3_emotions) && stats.top_3_emotions.length > 0 && (
-        <div style={{ ...styles.card, marginBottom: "30px" }}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "18px" }}>
-            🏆 Top-3 емоції за весь період
+        <div style={{ ...styles.card, marginBottom: "26px" }}>
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "18px", fontFamily: fontSerif }}>
+            Top-3 емоції за весь період
           </h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px" }}>
             {stats.top_3_emotions.map((item, index) => (
@@ -1689,16 +1756,16 @@ function StatsPage({ token }) {
                 key={item.emotion}
                 style={{
                   padding: "18px",
-                  borderRadius: "18px",
-                  background: `${emotionColors[item.emotion] || "#667eea"}18`,
-                  border: `1px solid ${emotionColors[item.emotion] || "#667eea"}44`,
+                  borderRadius: "12px",
+                  background: `${emotionColors[item.emotion] || emotionFallbackColor}14`,
+                  border: `1px solid ${emotionColors[item.emotion] || emotionFallbackColor}40`,
                 }}
               >
-                <div style={{ fontSize: "28px", marginBottom: "8px" }}>
-                  #{index + 1} {emotionEmoji[item.emotion] || "🔍"}
+                <div style={{ fontSize: "22px", fontWeight: "700", marginBottom: "8px", fontFamily: fontSerif, color: palette.inkFaint }}>
+                  #{index + 1}
                 </div>
-                <strong style={{ color: "#2d3748" }}>{item.emotion}</strong>
-                <div style={{ color: "#718096", marginTop: "6px" }}>
+                <Mood emotion={item.emotion} size="badge" />
+                <div style={{ color: palette.inkFaint, marginTop: "10px" }}>
                   {item.count} запис(ів), {(normalizeConfidence(item.share) * 100).toFixed(0)}%
                 </div>
               </div>
@@ -1708,26 +1775,30 @@ function StatsPage({ token }) {
       )}
 
       {moodCalendar.length > 0 && (
-        <div style={{ ...styles.card, marginBottom: "30px" }}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "18px" }}>
-            🗓️ Календар настрою
+        <div style={{ ...styles.card, marginBottom: "26px" }}>
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "6px", fontFamily: fontSerif }}>
+            Дні за домінантною емоцією
           </h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "12px" }}>
+          <p style={{ ...styles.helperText, marginTop: 0, marginBottom: "18px" }}>
+            Емоція, яка переважала того дня, якщо записів було декілька.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "12px" }}>
             {moodCalendar.slice(0, 35).map((day) => (
               <div
                 key={day.date}
-                title={`${day.date}: ${day.dominant_emotion}`}
                 style={{
                   padding: "14px",
-                  borderRadius: "16px",
-                  background: `${emotionColors[day.dominant_emotion] || "#a0aec0"}22`,
-                  border: `1px solid ${emotionColors[day.dominant_emotion] || "#a0aec0"}55`,
+                  borderRadius: "10px",
+                  background: `${emotionColors[day.dominant_emotion] || emotionFallbackColor}18`,
+                  border: `1px solid ${emotionColors[day.dominant_emotion] || emotionFallbackColor}40`,
                   textAlign: "center",
                 }}
               >
-                <div style={{ fontSize: "24px" }}>{emotionEmoji[day.dominant_emotion] || "🔍"}</div>
-                <div style={{ fontWeight: "800", color: "#2d3748", marginTop: "6px" }}>{day.date}</div>
-                <div style={{ fontSize: "12px", color: "#718096", marginTop: "4px" }}>
+                <div style={{ fontWeight: "700", color: palette.ink }}>{day.date}</div>
+                <div style={{ marginTop: "8px" }}>
+                  <Mood emotion={day.dominant_emotion} />
+                </div>
+                <div style={{ fontSize: "12px", color: palette.inkFaint, marginTop: "6px" }}>
                   {day.entries_count} запис(ів)
                 </div>
               </div>
@@ -1741,49 +1812,46 @@ function StatsPage({ token }) {
 
       <div style={styles.insightGrid}>
         <div style={styles.statCard}>
-          <div style={{ fontSize: "32px", marginBottom: "10px" }}>💡</div>
           <div style={styles.statLabel}>Інсайт</div>
-          <p style={{ color: "#4a5568", lineHeight: "1.6", marginBottom: 0 }}>
-            {emotionEmoji[dominantEmotion] || "🔍"} Емоція “{dominantEmotion}” займає приблизно {dominantShare}% усіх записів.
+          <p style={{ color: palette.inkSoft, lineHeight: "1.6", marginBottom: 0, marginTop: "10px" }}>
+            Емоція «{dominantEmotion}» займає приблизно {dominantShare}% усіх записів.
           </p>
         </div>
         <div style={styles.statCard}>
-          <div style={{ fontSize: "32px", marginBottom: "10px" }}>🎯</div>
           <div style={styles.statLabel}>Якість аналізу</div>
-          <p style={{ color: "#4a5568", lineHeight: "1.6", marginBottom: 0 }}>
+          <p style={{ color: palette.inkSoft, lineHeight: "1.6", marginBottom: 0, marginTop: "10px" }}>
             Середня впевненість моделі — {confidencePercent.toFixed(0)}%. Якщо вона низька, пиши конкретніше: подія → думка → емоція.
           </p>
         </div>
         <div style={styles.statCard}>
-          <div style={{ fontSize: "32px", marginBottom: "10px" }}>🌱</div>
           <div style={styles.statLabel}>Рекомендація</div>
-          <p style={{ color: "#4a5568", lineHeight: "1.6", marginBottom: 0 }}>
+          <p style={{ color: palette.inkSoft, lineHeight: "1.6", marginBottom: 0, marginTop: "10px" }}>
             {wellbeingTip}
           </p>
         </div>
         <div style={styles.statCard}>
-          <div style={{ fontSize: "32px", marginBottom: "10px" }}>🕐</div>
           <div style={styles.statLabel}>Динаміка</div>
-          <p style={{ color: "#4a5568", lineHeight: "1.6", marginBottom: 0 }}>
+          <p style={{ color: palette.inkSoft, lineHeight: "1.6", marginBottom: 0, marginTop: "10px" }}>
             У швидкій стрічці показано {recentCount} останніх записів. Регулярні записи роблять тренди більш надійними.
           </p>
         </div>
       </div>
 
       {/* Emotion distribution */}
-      <div style={{ ...styles.card, marginBottom: "30px" }}>
-        <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "25px" }}>
-          📈 Розподіл емоцій
+      <div style={{ ...styles.card, marginBottom: "26px" }}>
+        <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "22px", fontFamily: fontSerif }}>
+          Розподіл емоцій
         </h3>
         {sortedEmotions.map(([emotion, count]) => (
           <div key={emotion} style={styles.emotionBar}>
-            <span style={{ minWidth: "160px", fontSize: "15px", fontWeight: "600", color: "#4a5568" }}>
-              {emotionEmoji[emotion] || "🔍"} {emotion}
+            <span style={{ minWidth: "160px", fontSize: "14.5px", fontWeight: "600", color: palette.inkSoft, display: "flex", alignItems: "center" }}>
+              <span style={{ ...styles.moodDot, background: emotionColors[emotion] || emotionFallbackColor }} />
+              {emotion}
             </span>
             <div
               style={{
                 ...styles.emotionBarFill,
-                background: `linear-gradient(135deg, ${emotionColors[emotion] || "#667eea"}, #764ba2)`,
+                background: emotionColors[emotion] || emotionFallbackColor,
                 width: `${(count / maxCount) * 100}%`,
               }}
             >
@@ -1796,33 +1864,31 @@ function StatsPage({ token }) {
       {/* Recent emotions timeline */}
       {stats.recent_emotions && stats.recent_emotions.length > 0 && (
         <div style={styles.card}>
-          <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#2d3748", marginBottom: "25px" }}>
-            🕐 Останні записи
+          <h3 style={{ fontSize: "20px", fontWeight: "600", color: palette.ink, marginBottom: "22px", fontFamily: fontSerif }}>
+            Останні записи
           </h3>
-          <div style={{ display: "flex", gap: "15px", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
             {stats.recent_emotions.map((item, idx) => (
               <div
                 key={idx}
                 style={{
-                  background: "linear-gradient(135deg, #f8fafc, #edf2f7)",
-                  borderRadius: "16px",
+                  background: palette.paperDeep,
+                  borderRadius: "10px",
                   padding: "16px",
                   textAlign: "center",
                   minWidth: "120px",
                   flex: "1",
-                  border: "1px solid #e2e8f0",
+                  border: `1px solid ${palette.paperLine}`,
                 }}
               >
-                <div style={{ fontSize: "32px", marginBottom: "8px" }}>
-                  {emotionEmoji[item.emotion] || "🔍"}
-                </div>
-                <div style={{ fontSize: "13px", fontWeight: "600", color: "#4a5568" }}>
+                <span style={{ ...styles.moodDot, marginRight: 0, background: emotionColors[item.emotion] || emotionFallbackColor }} />
+                <div style={{ fontSize: "13px", fontWeight: "600", color: palette.inkSoft, marginTop: "8px" }}>
                   {item.emotion}
                 </div>
-                <div style={{ fontSize: "12px", color: "#a0aec0", marginTop: "4px" }}>
+                <div style={{ fontSize: "12px", color: palette.inkFaint, marginTop: "4px" }}>
                   {item.date}
                 </div>
-                <div style={{ fontSize: "11px", color: "#718096", marginTop: "2px" }}>
+                <div style={{ fontSize: "11px", color: palette.inkFaint, marginTop: "2px" }}>
                   {((item.confidence || 0) * 100).toFixed(0)}%
                 </div>
               </div>
@@ -1898,6 +1964,7 @@ export default function App() {
 
   return (
     <div style={styles.container}>
+      <GlobalStyle />
       <Header
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
